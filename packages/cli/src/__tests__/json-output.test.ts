@@ -124,12 +124,19 @@ vi.mock("../lib/repo-queue.js", () => (
 		_kind: string,
 		_costClass: string,
 		args: string[],
+		env?: NodeJS.ProcessEnv,
 	) =>
 		await execa(
 			"git",
 			["-C", project.dir, ...args],
 			{
 				reject: false,
+				...(env
+					?
+						{
+							env,
+						}
+					: {}),
 			},
 		),
 }));
@@ -154,8 +161,11 @@ import
 	getChildren,
 	getConfigValue,
 	getViewerPermission,
+	hasLocalModifications,
 	isDirty,
 	readConfig,
+	testBranch,
+	testFix,
 } from "@wip/shared";
 import {execa} from "execa";
 import * as fs from "node:fs";
@@ -203,6 +213,44 @@ const fakeChildFailed: ChildCommit =
 	pushedToRemote: false,
 	reviewStatus: "no_pr",
 };
+
+function stripAnsi(text: string): string
+{
+	// eslint-disable-next-line no-control-regex
+	return text.replace(/\u001b\[[0-9;]*m/g, "");
+}
+
+function stageChild(digit: string, subject: string, overrides: Partial<ChildCommit>): ChildCommit
+{
+	return {
+		sha: digit.repeat(40),
+		shortSha: digit.repeat(7),
+		subject,
+		date: "2025-02-01",
+		testStatus: "unknown",
+		checkStatus: "none",
+		skippable: false,
+		pushedToRemote: false,
+		reviewStatus: "no_pr",
+		...overrides,
+	};
+}
+
+function prChild(digit: string, subject: string, overrides: Partial<ChildCommit>): ChildCommit
+{
+	return stageChild(
+		digit,
+		subject,
+		{
+			branch: `pr-${digit}`,
+			prUrl: `https://github.com/user/test-project/pull/${digit}`,
+			prNumber: Number(digit),
+			pushedToRemote: true,
+			testStatus: "passed",
+			...overrides,
+		},
+	);
+}
 
 /**
  * Capture all console.log output during command execution.
@@ -697,6 +745,195 @@ describe("JSON output mode", () =>
 		});
 	});
 
+	describe("report text output", () =>
+	{
+		it("lists every stage in kanban order with the next step for each", async () =>
+		{
+			const detached = stageChild("1", "Detached work", {});
+			vi.mocked(discoverAllProjects).mockResolvedValue([
+				{
+					...fakeProject,
+					detachedHead: true,
+				},
+			]);
+			vi.mocked(getChildCommits).mockResolvedValue([
+				prChild(
+					"2",
+					"Approved PR",
+					{
+						reviewStatus: "approved",
+						checkStatus: "passed",
+					},
+				),
+				prChild(
+					"3",
+					"Passed PR",
+					{
+						reviewStatus: "clean",
+						checkStatus: "passed",
+					},
+				),
+				stageChild(
+					"4",
+					"Pushed branch",
+					{
+						branch: "pushed-4",
+						testStatus: "passed",
+						pushedToRemote: true,
+					},
+				),
+				prChild(
+					"5",
+					"Changes PR",
+					{
+						reviewStatus: "changes_requested",
+					},
+				),
+				prChild(
+					"6",
+					"Commented PR",
+					{
+						reviewStatus: "commented",
+					},
+				),
+				stageChild(
+					"7",
+					"Conflicting branch",
+					{
+						branch: "conflict-7",
+						needsRebase: true,
+						rebaseable: false,
+					},
+				),
+				stageChild(
+					"8",
+					"Behind commit",
+					{
+						commitsBehind: 2,
+					},
+				),
+				detached,
+				prChild(
+					"9",
+					"Failing PR",
+					{
+						checkStatus: "failed",
+					},
+				),
+				stageChild("a", "Untested commit", {}),
+				prChild(
+					"b",
+					"Running PR",
+					{
+						checkStatus: "running",
+					},
+				),
+				prChild(
+					"c",
+					"Unknown PR",
+					{
+						reviewStatus: "clean",
+					},
+				),
+			]);
+			vi.mocked(execa).mockResolvedValueOnce(
+				{
+					exitCode: 0,
+					stdout: `${detached.sha}\n`,
+					stderr: "",
+				} as never,
+			);
+
+			const {default: Report} = await import("../commands/report.js");
+			await Report.run(["--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(stripAnsi(capture.getOutput()).split("\n")).toStrictEqual([
+				"WIP Report — 1 projects, 12 children",
+				"",
+				"Detached HEAD (1)",
+				"  test-project         1111111  Detached work",
+				"",
+				"Ready to test (1)",
+				"  test-project         aaaaaaa  Untested commit",
+				"",
+				"Needs rebase (1)",
+				"  test-project         8888888  Behind commit",
+				"",
+				"Rebase conflicts (1)",
+				"  test-project         7777777  Conflicting branch",
+				"",
+				"Needs PR (1)",
+				"  test-project         4444444  Pushed branch",
+				"",
+				"Checks unknown (1)",
+				"  test-project         ccccccc  Unknown PR",
+				"",
+				"Checks running (1)",
+				"  test-project         bbbbbbb  Running PR",
+				"",
+				"Checks failed (1)",
+				"  test-project         9999999  Failing PR",
+				"",
+				"Checks passed (1)",
+				"  test-project         3333333  Passed PR",
+				"",
+				"Review comments (1)",
+				"  test-project         6666666  Commented PR",
+				"",
+				"Changes requested (1)",
+				"  test-project         5555555  Changes PR",
+				"",
+				"Approved (1)",
+				"  test-project         2222222  Approved PR",
+				"",
+				"Next steps:",
+				"  gh pr merge                 # merge 1 approved PRs",
+				"  gh pr view                  # merge 1 passed checks (waiting on review)",
+				"  gh pr create                # create 1 PRs",
+				"  gh pr view                  # address 1 PRs with changes requested",
+				"  gh pr view                  # respond to 1 PRs with review comments",
+				"  # 1 branches have rebase conflicts — manual resolution needed",
+				"  git rebase upstream/main    # rebase 1 branches",
+				"  wip branch                  # create branches for 1 detached HEADs",
+				"  wip results --status failed # investigate 1 PR check failures",
+				"  wip test                    # test 1 untested children",
+				"  # Waiting for 1 check runs to complete...",
+				"  # 1 check statuses unknown, may need refresh",
+			]);
+		});
+
+		it("prints only counts with --summary", async () =>
+		{
+			const {default: Report} = await import("../commands/report.js");
+			await Report.run(["--summary", "--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(stripAnsi(capture.getOutput()).split("\n")).toStrictEqual([
+				"WIP Report — 1 projects, 2 children",
+				"",
+				"Test failed (1)",
+				"",
+				"Ready to push (1)",
+				"",
+				"Next steps:",
+				"  wip push                    # push 1 green children",
+				"  wip results --status failed # investigate 1 local test failures",
+			]);
+		});
+
+		it("prints SHAs grouped by category with --quiet", async () =>
+		{
+			const {default: Report} = await import("../commands/report.js");
+			await Report.run(["--quiet", "--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(capture.getOutput().split("\n")).toStrictEqual([
+				"# test_failed",
+				"def456789012345678901234567890abcdef1234",
+				"# ready_to_push",
+				"abc123def456789012345678901234567890abcd",
+			]);
+		});
+	});
+
 	describe("push --json", () =>
 	{
 		it("outputs structured JSON with push results in dry-run mode", async () =>
@@ -951,6 +1188,506 @@ describe("JSON output mode", () =>
 		});
 	});
 
+	describe("test runs", () =>
+	{
+		const passLog = `/tmp/fake-test-logs/${fakeChild.sha}.log`;
+		const failLog = `/tmp/fake-test-logs/${fakeChildFailed.sha}.log`;
+		// The command writes each SHA's progress straight to stdout before its result line
+		let progress: ReturnType<typeof vi.spyOn>;
+		beforeEach(() =>
+		{
+			progress = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+		});
+		afterEach(() =>
+		{
+			progress.mockRestore();
+		});
+
+		it("records a pass and an auto-fixed failure on each child's branch", async () =>
+		{
+			vi.mocked(testBranch)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 0,
+						logContent: "green log",
+					},
+				)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 1,
+						logContent: "red log",
+					},
+				);
+			vi.mocked(hasLocalModifications).mockResolvedValueOnce(true);
+
+			const {default: Test} = await import("../commands/test.js");
+			const result = await Test.run(["--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(
+				{
+					result,
+					output: stripAnsi(capture.getOutput()).split("\n"),
+					logs: vi.mocked(fs.writeFileSync).mock.calls,
+					testBranch: vi.mocked(testBranch).mock.calls,
+					testFix: vi.mocked(testFix).mock.calls,
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						dryRun: false,
+						results: [
+							{
+								project: "test-project",
+								sha: fakeChild.sha,
+								shortSha: "abc123d",
+								branch: "feature-x",
+								status: "passed",
+								exitCode: 0,
+								logPath: passLog,
+							},
+							{
+								project: "test-project",
+								sha: fakeChildFailed.sha,
+								shortSha: "def4567",
+								branch: "fix-bug-y",
+								status: "fixed",
+								exitCode: 0,
+								logPath: failLog,
+								message: "fixed",
+							},
+						],
+						skippedProjects: [],
+						summary:
+						{
+							tested: 1,
+							passed: 1,
+							failed: 0,
+							fixed: 1,
+							skipped: 0,
+						},
+					},
+					output: [
+						"",
+						"Testing test-project (2 children, branch-based)",
+						"  abc123d feature-x passed",
+						"  def4567 fix-bug-y failed with modifications, attempting fix...",
+						"  def4567 fix-bug-y fixed ✓",
+						"  All tests passed",
+						"",
+						"Tested 1 projects, skipped 0 dirty",
+						"Auto-fixed 1 commits",
+					],
+					logs: [
+						[passLog, "green log\n"],
+						[failLog, "red log\n"],
+					],
+					testBranch: [
+						[
+							fakeProject.dir,
+							"feature-x",
+							"origin/main",
+							{},
+							{
+								force: false,
+								retest: true,
+							},
+						],
+						[
+							fakeProject.dir,
+							"fix-bug-y",
+							"origin/main",
+							{},
+							{
+								force: false,
+								retest: true,
+							},
+						],
+					],
+					testFix: [
+						[
+							fakeProject.dir,
+							"fix-bug-y",
+							"origin/main",
+							{},
+							{
+								force: false,
+							},
+						],
+					],
+				},
+			);
+		});
+
+		it("records a clean failure and a failed auto-fix with --force", async () =>
+		{
+			vi.mocked(testBranch)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 2,
+						logContent: "first red",
+					},
+				)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 2,
+						logContent: "second red",
+					},
+				);
+			vi.mocked(hasLocalModifications).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+			vi.mocked(testFix).mockResolvedValueOnce(
+				{
+					ok: false,
+					message: "still red",
+				},
+			);
+
+			const {default: Test} = await import("../commands/test.js");
+			const result = await Test.run(["--force", "--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(
+				{
+					result,
+					output: stripAnsi(capture.getOutput()).split("\n"),
+					testBranchOptions: vi.mocked(testBranch).mock.calls.map((call) => call[4]),
+					testFixOptions: vi.mocked(testFix).mock.calls.map((call) => call[4]),
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						dryRun: false,
+						results: [
+							{
+								project: "test-project",
+								sha: fakeChild.sha,
+								shortSha: "abc123d",
+								branch: "feature-x",
+								status: "failed",
+								exitCode: 2,
+								logPath: passLog,
+							},
+							{
+								project: "test-project",
+								sha: fakeChildFailed.sha,
+								shortSha: "def4567",
+								branch: "fix-bug-y",
+								status: "failed",
+								exitCode: 2,
+								logPath: failLog,
+								message: "still red",
+							},
+						],
+						skippedProjects: [],
+						summary:
+						{
+							tested: 1,
+							passed: 0,
+							failed: 2,
+							fixed: 0,
+							skipped: 0,
+						},
+					},
+					output: [
+						"",
+						"Testing test-project (2 children, branch-based)",
+						"  abc123d feature-x failed (exit 2)",
+						`  Log: ${passLog}`,
+						"  def4567 fix-bug-y failed with modifications, attempting fix...",
+						"  def4567 fix-bug-y fix failed: still red",
+						`  Log: ${failLog}`,
+						"  2 failed, 0 passed",
+						"",
+						"Tested 1 projects, skipped 0 dirty",
+					],
+					testBranchOptions: [
+						{
+							force: true,
+							retest: true,
+						},
+						{
+							force: true,
+							retest: true,
+						},
+					],
+					testFixOptions: [
+						{
+							force: true,
+						},
+					],
+				},
+			);
+		});
+
+		it("runs git test per SHA in fast mode, forcing a retest with --force", async () =>
+		{
+			vi.mocked(execa)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 0,
+						stdout: "green out",
+						stderr: "",
+					} as never,
+				)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 1,
+						stdout: "",
+						stderr: "red err",
+					} as never,
+				);
+
+			const {default: Test} = await import("../commands/test.js");
+			const result = await Test.run(
+				["--fast", "--force", "--projects-dir", "/tmp/fake-projects"],
+				await loadTestConfig(),
+			);
+
+			expect(
+				{
+					result,
+					output: stripAnsi(capture.getOutput()).split("\n"),
+					logs: vi.mocked(fs.writeFileSync).mock.calls,
+					execa: vi.mocked(execa).mock.calls,
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						dryRun: false,
+						results: [
+							{
+								project: "test-project",
+								sha: fakeChild.sha,
+								shortSha: "abc123d",
+								status: "passed",
+								exitCode: 0,
+								logPath: passLog,
+							},
+							{
+								project: "test-project",
+								sha: fakeChildFailed.sha,
+								shortSha: "def4567",
+								status: "failed",
+								exitCode: 1,
+								logPath: failLog,
+							},
+						],
+						skippedProjects: [],
+						summary:
+						{
+							tested: 1,
+							passed: 1,
+							failed: 1,
+							fixed: 0,
+							skipped: 0,
+						},
+					},
+					output: [
+						"",
+						"Testing test-project (2 children, fast)",
+						"  abc123d passed",
+						"  def4567 failed (exit 1)",
+						`  Log: ${failLog}`,
+						"  Some tests failed",
+						"",
+						"Tested 1 projects, skipped 0 dirty",
+					],
+					logs: [
+						[passLog, "green out\n"],
+						[failLog, "red err\n"],
+					],
+					execa: [
+						[
+							"git",
+							["-C", fakeProject.dir, "test", "run", "--force", fakeChild.sha],
+							{
+								reject: false,
+								env: {},
+							},
+						],
+						[
+							"git",
+							["-C", fakeProject.dir, "test", "run", "--force", fakeChildFailed.sha],
+							{
+								reject: false,
+								env: {},
+							},
+						],
+					],
+				},
+			);
+		});
+
+		it.each([[[]], [["--fast"]]])("skips a dirty project (extra args %j)", async (extraArgs: string[]) =>
+		{
+			vi.mocked(isDirty).mockResolvedValue(true);
+
+			const {default: Test} = await import("../commands/test.js");
+			const result = await Test.run(
+				[...extraArgs, "--projects-dir", "/tmp/fake-projects"],
+				await loadTestConfig(),
+			);
+
+			expect(
+				{
+					result,
+					output: stripAnsi(capture.getOutput()).split("\n"),
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						dryRun: false,
+						results: [],
+						skippedProjects: ["test-project"],
+						summary:
+						{
+							tested: 0,
+							passed: 0,
+							failed: 0,
+							fixed: 0,
+							skipped: 1,
+						},
+					},
+					output: ["Skipping test-project (dirty)", "", "Tested 0 projects, skipped 1 dirty"],
+				},
+			);
+		});
+	});
+
+	describe("push runs", () =>
+	{
+		const branchlessChild: ChildCommit =
+		{
+			...fakeChild,
+			sha: "0123456789abcdef0123456789abcdef01234567",
+			shortSha: "0123456",
+			subject: "Add widget Z!",
+			branch: undefined,
+		};
+
+		it("reports a rejected push and a failed PR creation", async () =>
+		{
+			const {createBranchForChild} = await import("@wip/shared");
+			vi.mocked(getChildCommits).mockResolvedValue([fakeChild, branchlessChild]);
+			vi.mocked(discoverAllProjects).mockResolvedValue([
+				{
+					...fakeProject,
+					originRemote: "user/test-project",
+				},
+			]);
+			vi.mocked(createBranchForChild).mockImplementation(
+				async (_dir, child) => await Promise.resolve(child.branch ?? "add-widget-z"),
+			);
+			vi.mocked(getViewerPermission).mockResolvedValue("WRITE");
+			vi.mocked(createPullRequest).mockResolvedValue(
+				{
+					ok: false,
+					message: "no permission",
+				},
+			);
+			vi.mocked(execa)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 1,
+						stdout: "",
+						stderr: "rejected",
+					} as never,
+				)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 0,
+						stdout: "",
+						stderr: "",
+					} as never,
+				);
+
+			const {default: Push} = await import("../commands/push.js");
+			const result = await Push.run(["--pr", "--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(
+				{
+					result,
+					output: stripAnsi(capture.getOutput()).split("\n"),
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						dryRun: false,
+						pushed: [
+							{
+								sha: fakeChild.sha,
+								shortSha: "abc123d",
+								branch: "feature-x",
+								subject: "Add feature X",
+								status: "failed",
+								error: "rejected",
+							},
+							{
+								sha: branchlessChild.sha,
+								shortSha: "0123456",
+								branch: "add-widget-z",
+								subject: "Add widget Z!",
+								status: "pushed",
+							},
+						],
+						skippedProjects: [],
+						summary:
+						{
+							pushed: 1,
+							planned: 0,
+							failed: 1,
+							skipped: 0,
+						},
+					},
+					output: [
+						"",
+						"test-project (2 green children)",
+						"  \u2717 failed to push abc123d: rejected",
+						"  \u2713 pushed 0123456 \u2192 add-widget-z",
+						"    Failed to create PR: no permission",
+						"",
+						"Pushed 1 branches, skipped 0 dirty projects",
+					],
+				},
+			);
+		});
+
+		it("skips a dirty project", async () =>
+		{
+			vi.mocked(isDirty).mockResolvedValue(true);
+
+			const {default: Push} = await import("../commands/push.js");
+			const result = await Push.run(["--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(
+				{
+					result,
+					output: stripAnsi(capture.getOutput()).split("\n"),
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						dryRun: false,
+						pushed: [],
+						skippedProjects: ["test-project"],
+						summary:
+						{
+							pushed: 0,
+							planned: 0,
+							failed: 0,
+							skipped: 1,
+						},
+					},
+					output: ["Skipping test-project (dirty)", "", "Pushed 0 branches, skipped 1 dirty projects"],
+				},
+			);
+		});
+	});
+
 	describe("config set --json --dry-run", () =>
 	{
 		it("outputs structured JSON showing what would be set", async () =>
@@ -1008,6 +1745,43 @@ describe("JSON output mode", () =>
 			await ConfigUnset.run(["myKey", "--dry-run"], await loadTestConfig());
 
 			expect(unsetConfigValue).not.toHaveBeenCalled();
+		});
+
+		it("removes a set key", async () =>
+		{
+			const {unsetConfigValue} = await import("@wip/shared");
+			vi.mocked(unsetConfigValue).mockReturnValue(true);
+
+			const {default: ConfigUnset} = await import("../commands/config/unset.js");
+			const result = await ConfigUnset.run(["myKey"], await loadTestConfig());
+
+			expect(
+				{
+					result,
+					calls: vi.mocked(unsetConfigValue).mock.calls,
+				},
+			).toStrictEqual(
+				{
+					result:
+					{
+						key: "myKey",
+						dryRun: false,
+						found: true,
+					},
+					calls: [["myKey"]],
+				},
+			);
+		});
+
+		it("fails on a key that is not set", async () =>
+		{
+			const {unsetConfigValue} = await import("@wip/shared");
+			vi.mocked(unsetConfigValue).mockReturnValue(false);
+
+			const {default: ConfigUnset} = await import("../commands/config/unset.js");
+			await expect(ConfigUnset.run(["missingKey"], await loadTestConfig())).rejects.toThrow(
+				"Key 'missingKey' is not set",
+			);
 		});
 	});
 

@@ -4,7 +4,7 @@ import {ArrowDown} from "../components/icons.js";
 import {LineNumberedAnsiText} from "../components/line-numbered-ansi-text.js";
 import {testLogQueryOptions} from "../lib/queries.js";
 import {noLogMessage} from "../lib/no-log-message.js";
-import {useTestLog} from "../lib/server-events-context.js";
+import {useTestLog} from "../lib/server-events-hooks.js";
 import {useAutoTail} from "../lib/use-auto-tail.js";
 
 export const Route = createFileRoute("/log/$project/$sha")(

@@ -3,7 +3,7 @@ import {Link} from "@tanstack/react-router";
 import type {GitChildResult} from "@wip/shared";
 import {applyTransition, type Category} from "@wip/shared/schemas.js";
 import {cancelTestFn} from "../lib/server-fns.js";
-import {useMergeStatus, useTestJob} from "../lib/server-events-context.js";
+import {useMergeStatus, useTestJob} from "../lib/server-events-hooks.js";
 import {branchRemoteUrl} from "../lib/branch-rename.js";
 import {AnsiText} from "./ansi-text.js";
 import {CategoryBadge} from "./category-badge.js";

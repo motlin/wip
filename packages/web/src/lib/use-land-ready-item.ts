@@ -3,7 +3,7 @@ import {useQueries, useQueryClient, type QueryClient} from "@tanstack/react-quer
 import {landableCount, readyIndex, type ReadyToLandItem, type ReadyToLandState} from "@wip/shared/ready-to-land.js";
 import type {ActionResult, GitChildResult, ProjectInfo} from "@wip/shared/schemas.js";
 import {afterPush, type MainPush} from "@wip/shared/main-push.js";
-import {billingCheckCandidates, landingAction} from "../components/land-control.js";
+import {billingCheckCandidates, landingAction} from "./landing-action.js";
 import
 {
 	createPr,

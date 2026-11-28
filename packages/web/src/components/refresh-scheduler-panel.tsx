@@ -1,5 +1,5 @@
 import {Loader2, RefreshCw} from "./icons.js";
-import {useRefreshSchedulerState} from "../lib/server-events-context";
+import {useRefreshSchedulerState} from "../lib/server-events-hooks.js";
 
 /**
  * Live view of the background refresh scheduler: one box per concurrency

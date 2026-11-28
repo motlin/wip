@@ -1,8 +1,7 @@
 import {Bot, CheckCircle, Clock, FlaskConical, GitBranch, GitMerge, Loader2, Wrench, XCircle} from "./icons.js";
 import type {AdvancePlanBranchSummary, AdvancePlanProjectSummary} from "../lib/server-fns.js";
-import type {TaskEvent} from "../lib/server-events-context.js";
-
-export type BranchAction = "test" | "rebase" | "resolve-conflicts" | "fix-failure";
+import type {TaskEvent} from "../lib/server-events-hooks.js";
+import {actionKey, type BranchAction} from "../lib/advance-plan-action.js";
 
 export interface ActionMessage
 {
@@ -60,11 +59,6 @@ const ACTION_LABELS: Record<BranchAction, string> =
 function actionLabel(action: BranchAction): string
 {
 	return ACTION_LABELS[action];
-}
-
-export function actionKey(branch: AdvancePlanBranchSummary, action: BranchAction): string
-{
-	return `${branch.project}:${branch.branch}:${action}`;
 }
 
 export function ProjectSection({

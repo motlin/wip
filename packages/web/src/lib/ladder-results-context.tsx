@@ -1,9 +1,6 @@
-import {createContext, useContext} from "react";
 import {useQuery} from "@tanstack/react-query";
-import type {LadderResult} from "@wip/shared";
+import {LadderResultsContext} from "./ladder-results.js";
 import {ladderResultsQueryOptions} from "./queries.js";
-
-const LadderResultsContext = createContext<readonly LadderResult[] | undefined>(undefined);
 
 /**
  * One ladder-results subscription for every card below it. A useQuery per
@@ -13,11 +10,4 @@ export function LadderResultsProvider({children}: {children: React.ReactNode})
 {
 	const {data = []} = useQuery(ladderResultsQueryOptions());
 	return <LadderResultsContext value={data}>{children}</LadderResultsContext>;
-}
-
-export function useLadderResults(): readonly LadderResult[]
-{
-	const results = useContext(LadderResultsContext);
-	if (results === undefined) throw new Error("useLadderResults must be used within LadderResultsProvider");
-	return results;
 }

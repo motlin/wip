@@ -38,7 +38,7 @@ import {classifyCommit, classifyBranch, classifyPullRequest} from "@wip/shared/c
 import {applyTransition} from "@wip/shared/schemas.js";
 import {CATEGORIES, categoryTextClass} from "../lib/category-actions.js";
 import {branchRemoteUrl} from "../lib/branch-rename.js";
-import {useTestJob, useTestLog} from "../lib/server-events-context.js";
+import {useTestJob, useTestLog} from "../lib/server-events-hooks.js";
 import {useAutoTail} from "../lib/use-auto-tail.js";
 import {itemBackLabel, itemBackTarget} from "../lib/item-back-link.js";
 import {findSnoozedEntry} from "../lib/snoozed-filter.js";

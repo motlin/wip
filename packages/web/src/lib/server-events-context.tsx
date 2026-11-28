@@ -1,25 +1,9 @@
-import {useCallback, useEffect, useSyncExternalStore} from "react";
+import {useEffect} from "react";
 import {useQueryClient} from "@tanstack/react-query";
-import type {RefreshSchedulerState} from "./refresh-scheduler.js";
 import {createServerEventApplier, resyncLoadedProjects} from "./server-events-apply.js";
 import {getProjectChildren, getProjectTodos} from "./server-fns.js";
-import {ServerEventSchema, type MergeStatusEvent, type TaskEvent} from "./server-events-schema.js";
-import
-{
-	getAllTasksSnapshot,
-	getMergeStatusSnapshot,
-	getSchedulerStateSnapshot,
-	getServerSchedulerStateSnapshot,
-	getServerTasksSnapshot,
-	getTaskLogSnapshot,
-	getTaskSnapshot,
-	hasActiveTasksSnapshot,
-	clearActiveTasks,
-	subscribeToStoreKey,
-	taskStoreKey,
-} from "./server-events-store.js";
-
-export type {TaskEvent, MergeStatusEvent};
+import {ServerEventSchema} from "./server-events-schema.js";
+import {clearActiveTasks} from "./server-events-store.js";
 
 /**
  * One EventSource for the whole app. Browsers cap HTTP/1.1 connections at six
@@ -96,74 +80,4 @@ export function ServerEventsProvider({children}: {children: React.ReactNode})
 	}, [queryClient]);
 
 	return <>{children}</>;
-}
-
-export function useTestJob(sha: string, project: string): TaskEvent | undefined
-{
-	const subscribe = useCallback(
-		(listener: () => void) => subscribeToStoreKey(`task:${taskStoreKey(project, sha)}`, listener),
-		[project, sha],
-	);
-	return useSyncExternalStore(
-		subscribe,
-		() => getTaskSnapshot(sha, project),
-		() => undefined,
-	);
-}
-
-export function useTestLog(sha: string, project: string): string | undefined
-{
-	const subscribe = useCallback(
-		(listener: () => void) => subscribeToStoreKey(`log:${taskStoreKey(project, sha)}`, listener),
-		[project, sha],
-	);
-	return useSyncExternalStore(
-		subscribe,
-		() => getTaskLogSnapshot(sha, project),
-		() => undefined,
-	);
-}
-
-export function useMergeStatus(sha: string, project: string): MergeStatusEvent | undefined
-{
-	const subscribe = useCallback(
-		(listener: () => void) => subscribeToStoreKey(`merge:${taskStoreKey(project, sha)}`, listener),
-		[project, sha],
-	);
-	return useSyncExternalStore(
-		subscribe,
-		() => getMergeStatusSnapshot(sha, project),
-		() => undefined,
-	);
-}
-
-/** Live background-work queue state, for the Tasks page's scheduler panel. */
-export function useRefreshSchedulerState(): RefreshSchedulerState
-{
-	const subscribe = useCallback((listener: () => void) => subscribeToStoreKey("scheduler", listener), []);
-	return useSyncExternalStore(subscribe, getSchedulerStateSnapshot, getServerSchedulerStateSnapshot);
-}
-
-/** Full live task map plus lookups, for the Tasks and Advance Plan pages. */
-export function useAllTasks():
-{
-	tasks: ReadonlyMap<string, TaskEvent>;
-	getTask: (sha: string, project: string) => TaskEvent | undefined;
-	getLog: (sha: string, project: string) => string | undefined;
-	hasActiveTasks: boolean;
-}
-{
-	const subscribe = useCallback((listener: () => void) => subscribeToStoreKey("tasks", listener), []);
-	const tasks = useSyncExternalStore<ReadonlyMap<string, TaskEvent>>(
-		subscribe,
-		getAllTasksSnapshot,
-		getServerTasksSnapshot,
-	);
-	const hasActiveTasks = useSyncExternalStore(subscribe, hasActiveTasksSnapshot, () => false);
-	return {
-		tasks,
-		getTask: getTaskSnapshot,
-		getLog: getTaskLogSnapshot,
-		hasActiveTasks,
-	};
 }

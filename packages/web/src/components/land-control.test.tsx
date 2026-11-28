@@ -4,7 +4,8 @@ import {cleanup, fireEvent, render, screen, within} from "@testing-library/react
 import type {ReadyToLandItem, ReadyToLandState} from "@wip/shared/ready-to-land.js";
 import type {GitChildResult, ProjectInfo} from "@wip/shared";
 import {makeChild} from "../lib/test-factories";
-import {billingCheckCandidates, LandByPushing, LandControl, ReadyLandPanel} from "./land-control";
+import {billingCheckCandidates} from "../lib/landing-action.js";
+import {LandByPushing, LandControl, ReadyLandPanel} from "./land-control";
 import type {ActionOutcome} from "../lib/action-outcomes";
 
 function links(root: HTMLElement): [string, string | null][]

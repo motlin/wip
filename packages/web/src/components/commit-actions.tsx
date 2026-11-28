@@ -48,7 +48,7 @@ import
 	runClaudeCommand,
 } from "../lib/server-fns.js";
 import {projectsQueryOptions, snoozedQueryOptions} from "../lib/queries.js";
-import {useMergeStatus, useTestJob} from "../lib/server-events-context.js";
+import {useMergeStatus, useTestJob} from "../lib/server-events-hooks.js";
 import {applyRenameToChild} from "../lib/branch-rename.js";
 import type {ActionResult, GitChildResult, SnoozedChild, Category, ProjectInfo} from "@wip/shared";
 import type {ProjectChildrenResult} from "../lib/server-fns.js";

@@ -5,14 +5,9 @@ import {ArrowLeft, Clock, RefreshCw} from "../components/icons.js";
 import {advancePlanQueryOptions} from "../lib/queries.js";
 import {rebaseChild, runClaudeCommand, testChild} from "../lib/server-fns.js";
 import type {AdvancePlanBranchSummary, AdvancePlanProjectSummary, TestJobStatus} from "../lib/server-fns.js";
-import {useAllTasks, type TaskEvent} from "../lib/server-events-context.js";
-import
-{
-	ProjectSection,
-	actionKey,
-	type ActionMessage,
-	type BranchAction,
-} from "../components/advance-plan-project-section.js";
+import {useAllTasks, type TaskEvent} from "../lib/server-events-hooks.js";
+import {actionKey, type BranchAction} from "../lib/advance-plan-action.js";
+import {ProjectSection, type ActionMessage} from "../components/advance-plan-project-section.js";
 
 export const Route = createFileRoute("/advance-plan")(
 	{

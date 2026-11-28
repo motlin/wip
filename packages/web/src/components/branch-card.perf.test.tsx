@@ -16,7 +16,7 @@ vi.mock("@tanstack/react-router", () => (
 	Link: ({children}: {children: React.ReactNode}) => <a href="/x">{children}</a>,
 }));
 vi.mock("../lib/server-fns.js", () => serverFns);
-vi.mock("../lib/server-events-context.js", () => (
+vi.mock("../lib/server-events-hooks.js", () => (
 {
 	useTestJob: () => undefined,
 	useMergeStatus: () => undefined,

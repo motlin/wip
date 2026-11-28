@@ -14,7 +14,7 @@ vi.mock("../lib/server-fns.js", () => (
 	focusHerdrPaneFn: vi.fn<() => void>(),
 	getLadderResults: vi.fn<() => Promise<never[]>>().mockResolvedValue([]),
 }));
-vi.mock("../lib/server-events-context.js", () => (
+vi.mock("../lib/server-events-hooks.js", () => (
 {
 	useTestJob: () => undefined,
 	useMergeStatus: () => undefined,

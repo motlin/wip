@@ -13,7 +13,7 @@ import
 } from "../lib/server-fns.js";
 import {runPendingAction} from "../lib/pending-action.js";
 import type {TaskQueueJob, TaskType} from "@wip/shared";
-import {useAllTasks, type TaskEvent} from "../lib/server-events-context.js";
+import {useAllTasks, type TaskEvent} from "../lib/server-events-hooks.js";
 import {LadderSection} from "../components/ladder-section.js";
 import {RegistrySection} from "../components/registry-section.js";
 import {RefreshSchedulerPanel} from "../components/refresh-scheduler-panel.js";

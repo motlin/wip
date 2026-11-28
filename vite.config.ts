@@ -97,6 +97,15 @@ export default defineConfig(
 			],
 			overrides: [
 				{
+					// Route files export only `Route` and keep their components local. TanStack Start always runs the router
+					// code splitter, which moves those components into their own module and adds route HMR (`addHmr`).
+					files: ["packages/web/src/routes/**/*.tsx"],
+					rules:
+					{
+						"react/only-export-components": "off",
+					},
+				},
+				{
 					files: ["public/**/*.{ts,tsx}"],
 					globals:
 					{

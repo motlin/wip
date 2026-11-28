@@ -813,6 +813,50 @@ describe("getPrStatuses with check runs GitHub never started", () =>
 		);
 	});
 
+	it("keeps fresh PR statuses, with every failure red, when the not-started lookup fails", async () =>
+	{
+		const answer = checksAnswer([notStartedRun("CR_base")], [realFailureRun("CR_pr")], []);
+		setGitHubClient(
+			{
+				graphql: async (query: string, variables?: Record<string, unknown>) =>
+					query.includes("nodes(ids:")
+						? Promise.reject(new Error("Resource not accessible by integration"))
+						: answer(query, variables),
+			},
+		);
+
+		const fetched = await getPrStatuses(dir!, "billing-repo", "origin");
+
+		expect(
+			{
+				...summary(fetched),
+				url: fetched.urls.get("feature"),
+			},
+		).toStrictEqual(
+			{
+				base: [
+					{
+						checkStatus: "failed",
+						failedChecks: [
+							{
+								name: "verify",
+								url: "https://github.com/motlin/billing-repo/actions/runs/CR_base",
+							},
+						],
+					},
+				],
+				prCheck: "failed",
+				prFailed: [
+					{
+						name: "test",
+						url: "https://github.com/motlin/billing-repo/actions/runs/CR_pr",
+					},
+				],
+				url: "https://github.com/motlin/billing-repo/pull/7",
+			},
+		);
+	});
+
 	it("asks nothing more when no check run failed", async () =>
 	{
 		const nodeQueries: string[][] = [];

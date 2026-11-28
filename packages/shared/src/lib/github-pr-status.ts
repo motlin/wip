@@ -325,6 +325,32 @@ function rollupChecks(
 	};
 }
 
+/**
+ * The failed check runs GitHub never started, or none when that lookup fails: the PR statuses
+ * already fetched stand, with every failed run counted as a failure, rather than all of them
+ * falling back to the stale cache over one auxiliary request.
+ */
+async function notStartedOrNone(ids: readonly string[], projectName: string | undefined): Promise<ReadonlySet<string>>
+{
+	try
+	{
+		return await notStartedCheckRuns(ids);
+	}
+	catch (error)
+	{
+		const message = errorMessage(error);
+		if (detectRateLimitError(message)) markGitHubRateLimited();
+		log.general.warn(
+			{
+				error: message,
+				project: projectName,
+			},
+			"GitHub check-run start lookup failed",
+		);
+		return new Set();
+	}
+}
+
 function extractFailedChecks(contexts: StatusCheckContext[]): Array<
 {
 	name: string;
@@ -926,12 +952,15 @@ async function fetchPrStatusesFromApi(
 		);
 		autoMergeAllowed = autoMergeAllowedByRepo.get(prRepo) === true;
 		// One lookup for every failed check run, to drop the ones GitHub never started (billing).
-		notStarted = await notStartedCheckRuns([
-			...baseResponses.flatMap((base) =>
-				failedCheckRunIds(base.response.data?.repository.ref?.target.statusCheckRollup),
-			),
-			...allPrs.flatMap((pr) => failedCheckRunIds(pr.commits.nodes[0]?.commit.statusCheckRollup)),
-		]);
+		notStarted = await notStartedOrNone(
+			[
+				...baseResponses.flatMap((base) =>
+					failedCheckRunIds(base.response.data?.repository.ref?.target.statusCheckRollup),
+				),
+				...allPrs.flatMap((pr) => failedCheckRunIds(pr.commits.nodes[0]?.commit.statusCheckRollup)),
+			],
+			projectName,
+		);
 		for (const base of baseResponses)
 		{
 			const status = getBaseBranchStatus(

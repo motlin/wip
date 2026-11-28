@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vite-plus/test";
 
-import {Route} from "./__root.js";
+import {Route} from "../routes/__root.js";
 
 describe("root head", () =>
 {

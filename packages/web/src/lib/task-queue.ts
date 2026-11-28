@@ -1260,7 +1260,6 @@ export const enqueueTest = (
 	},
 ): Task => enqueueTask("test", project, projectDir, sha, shortSha, subject, branch, undefined, opts?.retest);
 export const cancelTest = cancelTask;
-export const getAllJobs = getAllTasks;
 
 /** Resolves once the task's job and any follow-up it chains have finished; immediately if none is in flight. */
 export async function waitForTask(id: string): Promise<void>

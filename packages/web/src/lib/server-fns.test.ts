@@ -1128,7 +1128,7 @@ describe("getTestQueue (underlying logic)", () =>
 	it("returns enqueued jobs with correct TestQueueJobSchema fields", async () =>
 	{
 		const {TestQueueJobSchema} = await import("@wip/shared");
-		const {enqueueTest, getAllJobs} = await import("./task-queue.js");
+		const {enqueueTest, getAllTasks} = await import("./task-queue.js");
 
 		const dir = await createTestGitRepo();
 		const job = enqueueTest(
@@ -1143,7 +1143,7 @@ describe("getTestQueue (underlying logic)", () =>
 		// Job may immediately transition to "running" since processQueue is called synchronously
 		expect(["queued", "running"]).toContain(job.status);
 
-		const allJobs = getAllJobs();
+		const allJobs = getAllTasks();
 		const parsed = Array.from(allJobs.values()).map((j) => TestQueueJobSchema.parse(j));
 		expect(parsed.length).toBeGreaterThanOrEqual(1);
 
@@ -2034,7 +2034,7 @@ describe("testChild (underlying logic via task-queue)", () =>
 {
 	it("enqueueTest creates a job with correct fields", async () =>
 	{
-		const {enqueueTest, getAllJobs} = await import("./task-queue.js");
+		const {enqueueTest, getAllTasks} = await import("./task-queue.js");
 
 		const dir = await createTestGitRepo();
 		const sha = "dddd1234567890123456789012345678901234dd";
@@ -2048,14 +2048,14 @@ describe("testChild (underlying logic via task-queue)", () =>
 		expect(["queued", "running"]).toContain(job.status);
 		expect(typeof job.queuedAt).toBe("number");
 
-		const allJobs = getAllJobs();
+		const allJobs = getAllTasks();
 		expect(allJobs.has(job.id)).toBe(true);
 	});
 
 	it("passes --retest only for an explicit Run Test on a test_failed commit", async () =>
 	{
 		const {testChildHandler} = await import("./server-fns.impl.js");
-		const {getAllJobs, testTaskArgs} = await import("./task-queue.js");
+		const {getAllTasks, testTaskArgs} = await import("./task-queue.js");
 
 		const dir = await createTestGitRepo();
 		// git-test keys results by tree, so each commit changes a file.
@@ -2123,7 +2123,7 @@ describe("testChild (underlying logic via task-queue)", () =>
 			},
 		);
 
-		const jobs = getAllJobs();
+		const jobs = getAllTasks();
 		expect([testTaskArgs(jobs.get(redJob.id)!), testTaskArgs(jobs.get(untestedJob.id)!)]).toStrictEqual([
 			["test", "run", "--retest", red],
 			["test", "run", untested],
@@ -2133,7 +2133,7 @@ describe("testChild (underlying logic via task-queue)", () =>
 	it("runs a Run Test task in the sibling test worktree, never in the user's checkout", async () =>
 	{
 		const {testChildHandler} = await import("./server-fns.impl.js");
-		const {getAllJobs, waitForTask} = await import("./task-queue.js");
+		const {getAllTasks, waitForTask} = await import("./task-queue.js");
 
 		const dir = await createTestGitRepo();
 		const worktree = `${await realpath(dir)}-test-worktree`;
@@ -2231,7 +2231,7 @@ describe("testChild (underlying logic via task-queue)", () =>
 
 		expect(
 			{
-				status: getAllJobs().get(job.id)?.status,
+				status: getAllTasks().get(job.id)?.status,
 				after: await state(),
 				during: await readFile(during, "utf8"),
 			},
@@ -2265,7 +2265,7 @@ describe("cancelTestFn (underlying logic via task-queue)", () =>
 {
 	it("cancels a queued job", async () =>
 	{
-		const {enqueueTest, cancelTest, getAllJobs} = await import("./task-queue.js");
+		const {enqueueTest, cancelTest, getAllTasks} = await import("./task-queue.js");
 
 		const dir = await createTestGitRepo();
 		// Enqueue two jobs for same project to ensure one stays queued
@@ -2289,7 +2289,7 @@ describe("cancelTestFn (underlying logic via task-queue)", () =>
 			{
 				ok: result.ok,
 				message: result.message,
-				status: getAllJobs().get(job2.id)?.status ?? "missing",
+				status: getAllTasks().get(job2.id)?.status ?? "missing",
 			};
 		}
 		expect(observed).toStrictEqual(expected);

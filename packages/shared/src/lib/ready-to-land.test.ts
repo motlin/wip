@@ -536,7 +536,12 @@ describe("readyIndex", () =>
 {
 	it("finds a child's buffer row by project and sha, by sha under another project, or by patch-id, naming its list", () =>
 	{
-		const ready = item("a", "p1");
+		const ready =
+		{
+			...item("a", "p1"),
+			branch: "feature",
+			otherBranches: ["feature-copy"],
+		};
 		const waiting = item("b", "p2");
 		const failed = item("a", "p3");
 		const lookup = readyIndex(
@@ -571,6 +576,15 @@ describe("readyIndex", () =>
 					patchId: "p3",
 				},
 			),
+			// The same change on another branch the row already names: the row's own card stands for it.
+			lookup(
+				{
+					project: "a",
+					sha: "7".repeat(40),
+					patchId: "p1",
+					branch: "feature-copy",
+				},
+			),
 			lookup(
 				{
 					project: "a",
@@ -596,6 +610,7 @@ describe("readyIndex", () =>
 				item: failed,
 				list: "checksFailed",
 			},
+			undefined,
 			undefined,
 			undefined,
 		]);

@@ -203,11 +203,13 @@ export interface ReadyEntry
  * Finds a child's buffer row, the only gate on ready (inFlight and next rows are not listed): by
  * project and sha, by the same sha under another project (the children list a sha once across
  * projects on one repo), or by the patch-id a row is keyed by (its branch moved to a new sha with the
- * same change). Finds nothing while the buffer reports no state.
+ * same change). A child on one of the row's other branches (the same change at another sha) is not
+ * that row: the row's own card stands for it, so one row never shows as two cards. Finds nothing
+ * while the buffer reports no state.
  */
 export function readyIndex(
 	state: ReadyToLandState | null | undefined,
-): (child: Pick<GitChildResult, "project" | "sha" | "patchId">) => ReadyEntry | undefined
+): (child: Pick<GitChildResult, "project" | "sha" | "patchId" | "branch">) => ReadyEntry | undefined
 {
 	const entries: ReadyEntry[] =
 		state === null || state === undefined
@@ -232,16 +234,21 @@ export function readyIndex(
 	const byKey = new Map(entries.map((e) => [key(e.item.project, e.item.sha), e]));
 	const bySha = new Map(entries.map((e) => [e.item.sha, e]));
 	const byChange = new Map(entries.map((e) => [key(e.item.project, e.item.id), e]));
-	return (child) =>
-		byKey.get(key(child.project, child.sha)) ??
-		bySha.get(child.sha) ??
-		(child.patchId === undefined ? undefined : byChange.get(key(child.project, child.patchId)));
+	const byPatchId = (child: Pick<GitChildResult, "project" | "patchId" | "branch">): ReadyEntry | undefined =>
+	{
+		if (child.patchId === undefined) return undefined;
+		const entry = byChange.get(key(child.project, child.patchId));
+		const otherBranch = child.branch !== undefined && entry?.item.otherBranches?.includes(child.branch) === true;
+		return otherBranch ? undefined : entry;
+	};
+	return (child) => byKey.get(key(child.project, child.sha)) ?? bySha.get(child.sha) ?? byPatchId(child);
 }
 
 /**
- * The one "ready" count (up to date with upstream + green, as the buffer lists it): the Ready to land
- * rows whose view is "land" and whose commit is not behind upstream (that is Needs Rebase). Both that section's heading and the queue header use it; zero while the
- * buffer reports no state.
+ * The one "ready" count (up to date with upstream + green, as the buffer lists it): the buffer rows
+ * whose view is "land" and whose commit is not behind upstream (that is Needs Rebase), whether its
+ * behind count says so or its branch no longer contains upstream. Both the Ready to Land column
+ * header and the queue header use it; zero while the buffer reports no state.
  */
 export function landableCount(
 	state: Pick<ReadyToLandState, "ready" | "awaitingChecks" | "checksFailed"> | null | undefined,

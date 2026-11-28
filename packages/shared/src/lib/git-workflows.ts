@@ -1,5 +1,6 @@
 import {tracedExeca} from "../services/traced-execa.js";
 import {cacheMergeStatus, getCachedUpstreamSha} from "./db.js";
+import {computeMergeStatus} from "./git.js";
 
 export interface ApplyFixesOptions
 {
@@ -394,7 +395,9 @@ export async function rebaseBranchOntoUpstream(dir: string, options: RebaseBranc
 		const upstreamSha = getCachedUpstreamSha(project);
 		if (upstreamSha && branchSha)
 		{
-			cacheMergeStatus(project, branchSha, upstreamSha, 0, 1, false);
+			// The real counts, so the card keeps its ahead badge; the failed rebase settles rebaseable.
+			const {commitsAhead, commitsBehind} = await computeMergeStatus(dir, branchSha, upstreamSha);
+			cacheMergeStatus(project, branchSha, upstreamSha, commitsAhead, commitsBehind, false);
 		}
 		await restore();
 		return {

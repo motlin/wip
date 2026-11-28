@@ -272,6 +272,7 @@ describe(
 
 			git(dir, "checkout", "-b", "feature");
 			commitFile(dir, "file.txt", "feature change", "feature change");
+			commitFile(dir, "other.txt", "feature extra", "feature extra");
 
 			git(dir, "checkout", "main");
 			commitFile(dir, "file.txt", "main change", "main change");
@@ -303,7 +304,7 @@ describe(
 				{
 					sha: branchSha,
 					upstreamSha,
-					commitsAhead: 0,
+					commitsAhead: 2,
 					commitsBehind: 1,
 					rebaseable: false,
 				},

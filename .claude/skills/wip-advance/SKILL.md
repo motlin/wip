@@ -5,13 +5,13 @@ description: Advance work-in-progress across many repos by fanning out a subagen
 
 # Advance work-in-progress
 
-Automates the manual loop the user runs per repo today — `j g` (rebase every branch onto `UPSTREAM_REMOTE/UPSTREAM_BRANCH`) → `/git:conflicts` on conflict → `j ta` (test every branch) → `/build:fix` on failure → `j test-fix` to absorb the fix — and fans it out across every selected project and branch as a tree of subagents.
+Automates the user's manual per-repo loop — `j g` (rebase every branch onto `UPSTREAM_REMOTE/UPSTREAM_BRANCH`) → `/git:conflicts` on conflict → `j ta` (test every branch) → `/build:fix` on failure → `j test-fix` to absorb the fix — and fans it out across every selected project and branch as a tree of subagents.
 
 The deterministic decisions (which projects, the DAG-deduped unit list per project, per-repo concurrency, whether the baseline needs testing) come from the `wip advance` CLI. This skill is the root (L1) of the tree: it turns that plan into project subagents, gates how fast they spawn by live machine load, and renders the final report.
 
 ## Resolve the `wip` binary
 
-Do not rely on a `wip` alias on PATH — it is often stale (pointing at a pre-monorepo path). Use the monorepo binary directly. This skill's base directory is `<repo>/.claude/skills/wip-advance`, so the binary is `<repo>/packages/cli/bin/run.js`; set `WIP="<repo>/packages/cli/bin/run.js"` (resolving `<repo>` from the injected base directory) and invoke it as `"$WIP" advance …`. Always read the CLI's JSON from **stdout only** and discard stderr (`… --json 2>/dev/null`) — the CLI logs debug output to stderr, and merging it (`2>&1`) corrupts the JSON.
+Do not rely on a `wip` alias on PATH — it can point at an old checkout. Use the monorepo binary directly. This skill's base directory is `<repo>/.claude/skills/wip-advance`, so the binary is `<repo>/packages/cli/bin/run.js`; set `WIP="<repo>/packages/cli/bin/run.js"` (resolving `<repo>` from the injected base directory) and invoke it as `"$WIP" advance …`. Always read the CLI's JSON from **stdout only** and discard stderr (`… --json 2>/dev/null`) — the CLI logs debug output to stderr, and merging it (`2>&1`) corrupts the JSON.
 
 ## Tool choice: mechanical vs. Claude
 

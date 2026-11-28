@@ -813,6 +813,39 @@ describe("getPrStatuses with check runs GitHub never started", () =>
 		);
 	});
 
+	it("keeps GitHub's failed aggregate when the contexts page is full: a failure may sit past it", async () =>
+	{
+		const fullPage = [
+			notStartedRun("CR_base_billing"),
+			...Array.from(
+				{
+					length: 99,
+				},
+				(_, i) => passedRun(`CR_base_${i}`),
+			),
+		];
+		setGitHubClient(
+			{
+				graphql: checksAnswer(fullPage, [notStartedRun("CR_pr_billing")], []),
+			},
+		);
+
+		const fetched = await getPrStatuses(dir!, "billing-repo", "origin");
+
+		expect(summary(fetched)).toStrictEqual(
+			{
+				base: [
+					{
+						checkStatus: "failed",
+						failedChecks: [],
+					},
+				],
+				prCheck: "none",
+				prFailed: undefined,
+			},
+		);
+	});
+
 	it("keeps fresh PR statuses, with every failure red, when the not-started lookup fails", async () =>
 	{
 		const answer = checksAnswer([notStartedRun("CR_base")], [realFailureRun("CR_pr")], []);

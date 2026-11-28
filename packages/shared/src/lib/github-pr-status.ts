@@ -283,9 +283,13 @@ function isPendingContext(c: StatusCheckContext): boolean
 	return c.__typename === "CheckRun" ? c.conclusion === null : c.state === "PENDING" || c.state === "EXPECTED";
 }
 
+/** How many of a rollup's check contexts the queries fetch: a full page may hide more past it. */
+const CHECK_CONTEXTS_PAGE = 100;
+
 /**
  * A commit's check status and failed checks, with the check runs GitHub never started (billing, no
- * runner) dropped: such a run is no CI result, neither pass nor fail, so the rest decide.
+ * runner) dropped: such a run is no CI result, neither pass nor fail, so the rest decide. A full
+ * contexts page keeps GitHub's aggregate, since a failure past it would go unseen.
  */
 function rollupChecks(
 	rollup: Rollup,
@@ -304,11 +308,13 @@ function rollupChecks(
 	const contexts = all.filter((c) => !(isFailedCheckRun(c) && c.id !== undefined && notStarted.has(c.id)));
 	const failedChecks = extractFailedChecks(contexts);
 	const aggregate = mapAggregateState(rollup?.state ?? null);
-	if (contexts.length === all.length || aggregate !== "failed")
+	if (contexts.length === all.length || aggregate !== "failed" || all.length >= CHECK_CONTEXTS_PAGE)
+	{
 		return {
 			checkStatus: aggregate,
 			failedChecks,
 		};
+	}
 	if (failedChecks.length > 0)
 		return {
 			checkStatus: "failed",
@@ -396,7 +402,7 @@ query($owner: String!, $name: String!, $qualifiedBaseRef: String!) {
           committedDate
           statusCheckRollup {
             state
-            contexts(first: 100) {
+            contexts(first: ${CHECK_CONTEXTS_PAGE}) {
               nodes {
                 __typename
                 ... on CheckRun { id name conclusion detailsUrl }
@@ -424,7 +430,7 @@ query($owner: String!, $name: String!, $qualifiedBaseRef: String!) {
             commit {
               statusCheckRollup {
                 state
-                contexts(first: 100) {
+                contexts(first: ${CHECK_CONTEXTS_PAGE}) {
                   nodes {
                     __typename
                     ... on CheckRun { id name conclusion detailsUrl }

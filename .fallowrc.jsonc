@@ -15,6 +15,8 @@
 		"packages/web/e2e/fake-gh.mjs",
 		// The test:run task's runner (vite.config.ts), run with node.
 		"packages/shared/src/test/test-diagnostics.ts",
+		// @wip/web's vitest setupFiles entry (vite.config.ts), loaded by path, never imported.
+		"packages/web/src/vitest-setup.ts",
 	],
 	"ignorePatterns": ["**/.output/**", "packages/web/.storybook/**"],
 	// Tools installed by mise or the system, not provided by any npm package.

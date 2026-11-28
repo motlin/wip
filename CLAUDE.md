@@ -72,7 +72,7 @@
 
 ### DOM Tests
 
-- **jsdom click tests**: Add `// @vitest-environment jsdom` as the first line of a `packages/web` test file, then use `render`/`fireEvent`/`screen` from `@testing-library/react` with `cleanup()` in `afterEach`; see `packages/web/src/dom-smoke.test.tsx`. Other tests stay in the node environment.
+- **jsdom click tests**: Add `// @vitest-environment jsdom` as the first line of a `packages/web` test file, then use `render`/`fireEvent`/`screen` from `@testing-library/react` with `cleanup()` in `afterEach`; see `packages/web/src/dom-smoke.test.tsx`. Other tests stay in the node environment. The web vitest setup (`packages/web/src/vitest-setup.ts`) stubs `window.scrollTo`, which jsdom lacks and TanStack Router's scroll restoration calls on every navigation.
 
 ### Landing End-to-End Harness
 

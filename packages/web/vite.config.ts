@@ -123,7 +123,10 @@ export default defineConfig(
 		},
 		test:
 		{
-			setupFiles: [path.resolve(webRoot, "../shared/src/test/git-env-setup.ts")],
+			setupFiles: [
+				path.resolve(webRoot, "../shared/src/test/git-env-setup.ts"),
+				path.resolve(webRoot, "src/vitest-setup.ts"),
+			],
 			globals: true,
 			hookTimeout: 30_000,
 			testTimeout: 30_000,

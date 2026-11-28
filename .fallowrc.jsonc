@@ -8,13 +8,7 @@
 	// packages/web/.storybook/main.ts; fallow's storybook plugin only detects
 	// *.stories.* files, not docs pages.
 	"entry": [
-		"packages/shared/src/index.{ts,tsx,js,jsx}",
-		"packages/web/src/client.tsx",
-		"packages/web/src/server.ts",
-		"packages/web/src/router.tsx",
-		"packages/web/src/routes/**/*.{ts,tsx}",
 		"packages/web/src/stories/**/*.mdx",
-		"packages/cli/bin/**/*.js",
 		"packages/cli/src/commands/**/*.{ts,tsx}",
 		"packages/web/e2e/*.e2e.mjs",
 		// Run as a process (the fake gh on the harness server's PATH), never imported.
@@ -22,7 +16,9 @@
 		// The test:run task's runner (vite.config.ts), run with node.
 		"packages/shared/src/test/test-diagnostics.ts",
 	],
-	"ignorePatterns": ["**/dist/**", "**/.output/**", "**/node_modules/**", "packages/web/.storybook/**"],
+	"ignorePatterns": ["**/.output/**", "packages/web/.storybook/**"],
+	// Tools installed by mise or the system, not provided by any npm package.
+	"ignoreBinaries": ["claude", "just", "oxfmt-next-line"],
 	// @wip/shared's index.ts is internal: cli and web are its only consumers, so a
 	// re-export no package imports is dead and the barrel exports only what they use.
 	"includeEntryExports": true,
@@ -40,17 +36,10 @@
 	// Per-project: deps fallow can't see statically because they load via config
 	// or runtime strings rather than imports.
 	"ignoreDependencies": [
-		// Loaded via oclif's `oclif.plugins` config, not a static import.
-		"@oclif/plugin-help",
-		// Loaded by pino at runtime via a transport `target` string.
-		"pino-pretty",
-		// Storybook/diff-view tooling resolved by their plugin systems, not imports.
+		// Storybook tooling resolved by their plugin systems, not imports.
 		"@chromatic-com/storybook",
-		"@git-diff-view/shiki",
 		"@storybook/addon-a11y",
 		"@storybook/addon-docs",
-		"@storybook/addon-vitest",
-		"eslint-plugin-storybook",
 		// External to @wip/web's SSR bundle (see vite.config.ts), so Node resolves them
 		// from @wip/web at runtime when the bundled @wip/shared telemetry imports them.
 		"@opentelemetry/core",

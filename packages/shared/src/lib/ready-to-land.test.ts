@@ -434,7 +434,7 @@ describe("landableCount", () =>
 	{
 		const state =
 		{
-			ready: [prItem("u1"), prItem("b1")],
+			ready: [prItem("u1"), prItem("b1"), prItem("r1")],
 		};
 		const commits = [
 			landingChild(
@@ -447,6 +447,13 @@ describe("landableCount", () =>
 				"b1",
 				{
 					commitsBehind: 2,
+				},
+			),
+			// Upstream just moved: the branch no longer contains it, before its behind count is computed.
+			landingChild(
+				"r1",
+				{
+					needsRebase: true,
 				},
 			),
 		];

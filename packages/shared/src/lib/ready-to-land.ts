@@ -3,7 +3,7 @@ import {DEFAULT_PRIORITY, PRIORITY_RANK, PrioritySchema} from "./priority.js";
 import type {GitChildResult} from "./schemas.js";
 
 /**
- * The ready buffer's state as the "Ready to land" section shows it (lean plan step 42), carried
+ * The ready buffer's state as the landing columns show it (lean plan step 42), carried
  * over the scheduler SSE stream. Client-safe: no node builtins.
  */
 
@@ -37,13 +37,13 @@ export const ReadyToLandStateSchema = z.object(
 		ready: z.array(ReadyToLandItemSchema),
 		/**
 		 * Otherwise ready pull-request items whose PR checks are still running: not counted toward the
-		 * ready target, so the buffer keeps pulling. The section shows each as a waiting row linking to its PR,
+		 * ready target, so the buffer keeps pulling. Its card shows as waiting, linking to its PR,
 		 * or as Merge PR where the repo allows auto-merge and it is not on yet.
 		 */
 		awaitingChecks: z.array(ReadyToLandItemSchema).optional(),
 		/**
 		 * Otherwise ready pull-request items whose PR checks failed: never landable and not counted toward
-		 * the ready target, so the buffer keeps pulling. The section shows each as a checks-failed row
+		 * the ready target, so the buffer keeps pulling. Its card shows as checks failed,
 		 * linking to the failing run.
 		 */
 		checksFailed: z.array(ReadyToLandItemSchema).optional(),
@@ -253,7 +253,8 @@ export function landableCount(
 	return [...state.ready, ...(state.awaitingChecks ?? []), ...(state.checksFailed ?? [])].filter((item) =>
 	{
 		const commit = commitOf(item);
-		return (commit?.commitsBehind ?? 0) === 0 && readyRowView(item, commit) === "land";
+		const behind = commit?.needsRebase === true || (commit?.commitsBehind ?? 0) > 0;
+		return !behind && readyRowView(item, commit) === "land";
 	}).length;
 }
 

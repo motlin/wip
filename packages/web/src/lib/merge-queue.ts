@@ -155,9 +155,23 @@ async function computeAndEmit(p: ProjectInfo, sha: string, upstreamSha: string):
 {
 	const ms = await computeMergeStatus(p.dir, sha, upstreamSha);
 	cacheMergeStatus(p.name, sha, upstreamSha, ms.commitsAhead, ms.commitsBehind, ms.rebaseable);
+	emitMergeStatus(p.name, sha, ms);
+}
+
+function emitMergeStatus(
+	project: string,
+	sha: string,
+	ms:
+	{
+		commitsBehind: number;
+		commitsAhead: number;
+		rebaseable: boolean | null;
+	},
+): void
+{
 	emit(
 		{
-			project: p.name,
+			project,
 			sha,
 			commitsBehind: ms.commitsBehind,
 			commitsAhead: ms.commitsAhead,
@@ -200,16 +214,7 @@ async function checkProjectInfo(p: ProjectInfo, projects: readonly ProjectInfo[]
 			uncached.push(sha);
 			continue;
 		}
-		emit(
-			{
-				project: p.name,
-				sha,
-				commitsBehind: ms.commitsBehind,
-				commitsAhead: ms.commitsAhead,
-				rebaseable: ms.rebaseable,
-				transition: mergeStatusToTransition(ms.commitsBehind, ms.rebaseable),
-			},
-		);
+		emitMergeStatus(p.name, sha, ms);
 	}
 
 	const rest = uncached.slice(window);

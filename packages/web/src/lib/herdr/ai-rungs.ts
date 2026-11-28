@@ -144,16 +144,17 @@ async function git(dir: string, args: string[])
 }
 
 /**
- * Starts `git rebase --rebase-merges --update-refs <upstream> <branch>` in a throwaway worktree under
- * the wip cache dir and leaves it stopped on the conflict. The branch ref only moves if the rebase
- * completes; the main checkout is never touched.
+ * Adds a worktree of `project` in a fresh dir under `<cache>/<folder>/<project>`, passing `addArgs`
+ * (e.g. `--detach`) before the dir. Null, with the dir removed, when git refuses.
  */
-async function prepareConflictWorktree(
+async function addThrowawayWorktree(
 	project: LadderRunProject,
+	folder: string,
 	branch: string,
-): Promise<PreparedConflictWorktree | null>
+	addArgs: string[] = [],
+): Promise<string | null>
 {
-	const base = path.join(getCacheDir(), "conflict-worktrees", project.name);
+	const base = path.join(getCacheDir(), folder, project.name);
 	fs.mkdirSync(
 		base,
 		{
@@ -161,7 +162,7 @@ async function prepareConflictWorktree(
 		},
 	);
 	const dir = fs.mkdtempSync(path.join(base, "wt-"));
-	const added = await git(project.path, ["worktree", "add", "--detach", dir, branch]);
+	const added = await git(project.path, ["worktree", "add", ...addArgs, dir, branch]);
 	if (added.exitCode !== 0)
 	{
 		fs.rmSync(
@@ -173,6 +174,29 @@ async function prepareConflictWorktree(
 		);
 		return null;
 	}
+	return dir;
+}
+
+/** Detaches HEAD in `dir` so no branch stays checked out there, then removes and prunes the worktree. */
+async function removeThrowawayWorktree(project: LadderRunProject, dir: string): Promise<void>
+{
+	await git(dir, ["checkout", "--detach", "-q"]);
+	await git(project.path, ["worktree", "remove", dir]);
+	await git(project.path, ["worktree", "prune"]);
+}
+
+/**
+ * Starts `git rebase --rebase-merges --update-refs <upstream> <branch>` in a throwaway worktree under
+ * the wip cache dir and leaves it stopped on the conflict. The branch ref only moves if the rebase
+ * completes; the main checkout is never touched.
+ */
+async function prepareConflictWorktree(
+	project: LadderRunProject,
+	branch: string,
+): Promise<PreparedConflictWorktree | null>
+{
+	const dir = await addThrowawayWorktree(project, "conflict-worktrees", branch, ["--detach"]);
+	if (!dir) return null;
 	const upstream = `${project.upstreamRemote}/${project.upstreamBranch}`;
 	const rebase = await git(dir, ["rebase", "--rebase-merges", "--update-refs", upstream, branch]);
 	const finish = async (): Promise<boolean> =>
@@ -186,9 +210,7 @@ async function prepareConflictWorktree(
 		);
 		const unfinished = inProgress.some(Boolean);
 		if (unfinished) await git(dir, ["rebase", "--abort"]);
-		await git(dir, ["checkout", "--detach", "-q"]);
-		await git(project.path, ["worktree", "remove", dir]);
-		await git(project.path, ["worktree", "prune"]);
+		await removeThrowawayWorktree(project, dir);
 		return !unfinished;
 	};
 	const log = [rebase.stdout, rebase.stderr].filter(Boolean).join("\n");
@@ -210,35 +232,11 @@ export async function prepareTestFixWorktree(
 	branch: string,
 ): Promise<PreparedTestFixWorktree | null>
 {
-	const base = path.join(getCacheDir(), "test-fix-worktrees", project.name);
-	fs.mkdirSync(
-		base,
-		{
-			recursive: true,
-		},
-	);
-	const dir = fs.mkdtempSync(path.join(base, "wt-"));
-	const added = await git(project.path, ["worktree", "add", dir, branch]);
-	if (added.exitCode !== 0)
-	{
-		fs.rmSync(
-			dir,
-			{
-				recursive: true,
-				force: true,
-			},
-		);
-		return null;
-	}
-	const finish = async (): Promise<void> =>
-	{
-		await git(dir, ["checkout", "--detach", "-q"]);
-		await git(project.path, ["worktree", "remove", dir]);
-		await git(project.path, ["worktree", "prune"]);
-	};
+	const dir = await addThrowawayWorktree(project, "test-fix-worktrees", branch);
+	if (!dir) return null;
 	return {
 		cwd: dir,
-		finish,
+		finish: async () => removeThrowawayWorktree(project, dir),
 	};
 }
 

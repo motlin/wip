@@ -1,4 +1,4 @@
-import {describe, it, expect} from "vite-plus/test";
+import {describe, it, expect, vi} from "vite-plus/test";
 import {renderToStaticMarkup} from "react-dom/server";
 import type {Category} from "@wip/shared";
 
@@ -9,6 +9,11 @@ import {makeChild} from "../lib/test-factories.js";
 import {QueueContext, type QueueContextValue} from "../lib/queue-context.js";
 import {CATEGORIES, CATEGORY_PRIORITY} from "../lib/category-actions.js";
 import type {ColumnItems} from "./kanban-column.js";
+
+vi.mock("@tanstack/react-router", () => (
+{
+	useNavigate: () => vi.fn<() => Promise<void>>(),
+}));
 
 function emptyGrouped(): Record<Category, ColumnItems>
 {

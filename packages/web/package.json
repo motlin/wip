@@ -39,7 +39,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@chromatic-com/storybook": "^5.6.0",
+		"@chromatic-com/storybook": "^5.6.1",
 		"@pollyjs/adapter-fetch": "^6.0.7",
 		"@pollyjs/core": "^6.0.6",
 		"@pollyjs/persister-fs": "^6.0.6",

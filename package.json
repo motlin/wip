@@ -27,7 +27,7 @@
 	{
 		"@vitest/coverage-v8": "^5.1.2",
 		"eslint-plugin-storybook": "^10.6.10",
-		"fallow": "^3.49.0",
+		"fallow": "^3.53.0",
 		"markdownlint-cli2": "^0.24.2",
 		"typescript": "^7.0.2",
 		"vite": "catalog:",

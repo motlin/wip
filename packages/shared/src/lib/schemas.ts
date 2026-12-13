@@ -1129,7 +1129,6 @@ export const AbortRebaseInputSchema = z.object(
 		project: z.string(),
 	},
 );
-export type AbortRebaseInput = z.infer<typeof AbortRebaseInputSchema>;
 
 /** An auto-fixed item (the failing commit): Accept fix, Fix it myself, Drop branch and the review. */
 export const AutoFixInputSchema = z.object(

@@ -1,5 +1,6 @@
-import {Command, Flags} from "@oclif/core";
+import {Command} from "@oclif/core";
 
+import {admissionFlags, parseAdmissionThresholds} from "../../lib/admission-flags.js";
 import {createSystemProbe} from "@wip/shared";
 
 interface AdmitVerdict
@@ -24,27 +25,12 @@ export default class AdvanceAdmitCommand extends Command
 
 	static override examples = ["<%= config.bin %> advance admit --json"];
 
-	static override flags =
-	{
-		"load-threshold": Flags.string(
-			{
-				description: "Max 1-min load average per core",
-				default: "1",
-			},
-		),
-		"mem-floor": Flags.string(
-			{
-				description: "Min free-memory ratio (0..1)",
-				default: "0.1",
-			},
-		),
-	};
+	static override flags = admissionFlags;
 
 	async run(): Promise<AdmitVerdict>
 	{
 		const {flags} = await this.parse(AdvanceAdmitCommand);
-		const loadThreshold = Number.parseFloat(flags["load-threshold"]);
-		const memFloor = Number.parseFloat(flags["mem-floor"]);
+		const {loadThreshold, memFloor} = parseAdmissionThresholds(flags);
 		const probe = createSystemProbe();
 		const loadPerCore = probe.loadPerCore();
 		const freeMemRatio = probe.freeMemRatio();

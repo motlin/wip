@@ -1,6 +1,7 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
+import {admissionFlags, parseAdmissionThresholds} from "../lib/admission-flags.js";
 import
 {
 	createMachineBuildLock,
@@ -83,18 +84,7 @@ export default class Ladder extends Command
 				description: "Max projects in flight at once",
 			},
 		),
-		"load-threshold": Flags.string(
-			{
-				default: "1",
-				description: "Max 1-min load average per core",
-			},
-		),
-		"mem-floor": Flags.string(
-			{
-				default: "0.1",
-				description: "Min free-memory ratio (0..1)",
-			},
-		),
+		...admissionFlags,
 		"projects-dir": Flags.string(
 			{
 				description: "Override projects directory",
@@ -138,8 +128,7 @@ export default class Ladder extends Command
 				dryRun,
 				backgroundRebase: getLadderBackgroundRebase(),
 				globalConcurrency: flags["global-concurrency"],
-				loadThreshold: Number.parseFloat(flags["load-threshold"]),
-				memFloor: Number.parseFloat(flags["mem-floor"]),
+				...parseAdmissionThresholds(flags),
 				onResult: (r) =>
 				{
 					if (this.jsonEnabled()) return;

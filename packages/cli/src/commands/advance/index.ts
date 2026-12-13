@@ -1,6 +1,7 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
+import {admissionFlags, parseAdmissionThresholds} from "../../lib/admission-flags.js";
 import
 {
 	advanceProject,
@@ -66,18 +67,7 @@ export default class Advance extends Command
 				description: "Max projects/units in flight at once",
 			},
 		),
-		"load-threshold": Flags.string(
-			{
-				default: "1",
-				description: "Max 1-min load average per core",
-			},
-		),
-		"mem-floor": Flags.string(
-			{
-				default: "0.1",
-				description: "Min free-memory ratio (0..1)",
-			},
-		),
+		...admissionFlags,
 		"projects-dir": Flags.string(
 			{
 				description: "Override projects directory",
@@ -149,8 +139,7 @@ export default class Advance extends Command
 					autonomy,
 					globalConcurrency: flags["global-concurrency"],
 					perRepoConcurrency: resolveAdvanceConcurrency(p.name, p.dir),
-					loadThreshold: Number.parseFloat(flags["load-threshold"]),
-					memFloor: Number.parseFloat(flags["mem-floor"]),
+					...parseAdmissionThresholds(flags),
 					resourceLock: createRepoResourceLock(),
 					buildLock: createMachineBuildLock(),
 					onEvent,

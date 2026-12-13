@@ -118,11 +118,13 @@ vi.mock("node:fs", async () =>
 		...actual,
 		mkdirSync: vi.fn<Fs["mkdirSync"]>(),
 		writeFileSync: vi.fn<Fs["writeFileSync"]>(),
+		existsSync: vi.fn<Fs["existsSync"]>(actual.existsSync),
 	};
 });
 
 import {discoverAllProjects, getChildCommits, getChildren, isDirty, readConfig, getConfigValue} from "@wip/shared";
 import {execa} from "execa";
+import * as fs from "node:fs";
 
 const fakeProject: ProjectInfo =
 {
@@ -816,6 +818,70 @@ describe("JSON output mode", () =>
 					dryRun: true,
 				},
 			);
+		});
+
+		describe("without --dry-run", () =>
+		{
+			const webDir = path.resolve(__dirname, "../../../web");
+			const serverBuild = path.join(webDir, "dist", "server", "server.js");
+
+			/** Whether the web package's production build exists, whatever this checkout holds. */
+			function productionBuild(exists: boolean): void
+			{
+				const actual = vi.mocked(fs.existsSync).getMockImplementation();
+				vi.mocked(fs.existsSync).mockImplementation((file) =>
+					file === serverBuild ? exists : (actual?.(file) ?? false),
+				);
+			}
+
+			afterEach(() =>
+			{
+				vi.mocked(fs.existsSync).mockReset();
+			});
+
+			it("refuses to start without a production build and launches nothing", async () =>
+			{
+				productionBuild(false);
+				const {default: Serve} = await import("../commands/serve.js");
+
+				await expect(Serve.run([], await loadTestConfig())).rejects.toThrow(
+					`No production build at ${serverBuild} — run \`just build\` first.`,
+				);
+				expect(vi.mocked(execa).mock.calls).toStrictEqual([]);
+			});
+
+			it("launches serve.mjs on the requested port from the web package", async () =>
+			{
+				productionBuild(true);
+				const {default: Serve} = await import("../commands/serve.js");
+				const result = await Serve.run(["--json", "--port", "4000"], await loadTestConfig());
+
+				expect(
+					{
+						calls: vi.mocked(execa).mock.calls,
+						result,
+					},
+				).toStrictEqual(
+					{
+						calls: [
+							[
+								"node",
+								["serve.mjs", "--port", "4000"],
+								{
+									cwd: webDir,
+									stdio: "inherit",
+								},
+							],
+						],
+						result:
+						{
+							port: 4000,
+							webDir,
+							dryRun: false,
+						},
+					},
+				);
+			});
 		});
 	});
 

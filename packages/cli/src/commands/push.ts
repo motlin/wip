@@ -251,7 +251,7 @@ export default class Push extends Command
 	{
 		const existingPR = await execa(
 			"gh",
-			["pr", "view", branch, "--repo", ".", "--json", "number"],
+			["pr", "view", branch, "--json", "number"],
 			{
 				cwd: dir,
 				reject: false,

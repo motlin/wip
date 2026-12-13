@@ -104,6 +104,12 @@ vi.mock("execa", () => (
 		),
 }));
 
+// Run queued repo work inline: the real queue probes this machine's load
+vi.mock("../lib/repo-queue.js", () => (
+{
+	runInRepoQueue: async <T>(_project: string, _kind: string, _costClass: string, fn: () => Promise<T>) => await fn(),
+}));
+
 // Mock fs for test command
 vi.mock("node:fs", async () =>
 {
@@ -605,6 +611,94 @@ describe("JSON output mode", () =>
 			);
 
 			expect(result).toStrictEqual(expectedPushJson);
+		});
+
+		it("with --pr asks gh for the branch's PR in the checkout's own repo, then opens a draft PR", async () =>
+		{
+			const gitOk =
+			{
+				exitCode: 0,
+				stdout: "",
+				stderr: "",
+			};
+			vi.mocked(execa)
+				.mockResolvedValueOnce(gitOk as never)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 1,
+						stdout: "",
+						stderr: 'no pull requests found for branch "feature-x"',
+					} as never,
+				)
+				.mockResolvedValueOnce(
+					{
+						exitCode: 0,
+						stdout: "https://github.com/user/test-project/pull/7",
+						stderr: "",
+					} as never,
+				);
+			const {default: Push} = await import("../commands/push.js");
+			const result = await Push.run(
+				["--json", "--pr", "--projects-dir", "/tmp/fake-projects"],
+				await loadTestConfig(),
+			);
+
+			expect(
+				{
+					calls: vi.mocked(execa).mock.calls,
+					pushed: result.pushed,
+				},
+			).toStrictEqual(
+				{
+					calls: [
+						[
+							"git",
+							["-C", fakeProject.dir, "push", "-u", "origin", `${fakeChild.sha}:refs/heads/feature-x`],
+							{
+								reject: false,
+							},
+						],
+						[
+							"gh",
+							["pr", "view", "feature-x", "--json", "number"],
+							{
+								cwd: fakeProject.dir,
+								reject: false,
+							},
+						],
+						[
+							"gh",
+							[
+								"pr",
+								"create",
+								"--base",
+								"main",
+								"--head",
+								"feature-x",
+								"--title",
+								"Add feature X",
+								"--body",
+								"",
+								"--draft",
+							],
+							{
+								cwd: fakeProject.dir,
+								reject: false,
+							},
+						],
+					],
+					pushed: [
+						{
+							sha: fakeChild.sha,
+							shortSha: "abc123d",
+							branch: "feature-x",
+							subject: "Add feature X",
+							status: "pushed",
+							prUrl: "https://github.com/user/test-project/pull/7",
+						},
+					],
+				},
+			);
 		});
 	});
 

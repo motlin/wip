@@ -1,14 +1,8 @@
 import {Args, Command, Flags} from "@oclif/core";
 
+import {advanceBlocker, planAdvanceWork} from "../../lib/advance-work.js";
 import {type ProjectSelection, selectsProject} from "../../lib/project-selection.js";
-import
-{
-	type AdvancePlan,
-	discoverAllProjects,
-	getProjectsDirs,
-	planProject,
-	resolveAdvanceConcurrency,
-} from "@wip/shared";
+import {type AdvancePlan, discoverAllProjects, getProjectsDirs, resolveAdvanceConcurrency} from "@wip/shared";
 
 interface ProjectPlan extends AdvancePlan
 {
@@ -77,16 +71,10 @@ export default class AdvancePlanCommand extends Command
 		for (const p of projects)
 		{
 			if (!selectsProject(selection, p.name)) continue;
-			if (p.dirty || p.detachedHead || !p.hasTestConfigured) continue;
+			if (advanceBlocker(p)) continue;
 
-			const plan = await planProject(
-				{
-					project: p.name,
-					dir: p.dir,
-					upstreamRef: p.upstreamRef,
-				},
-			);
-			if (plan.units.length === 0 && !plan.baseline.needsTest) continue;
+			const plan = await planAdvanceWork(p);
+			if (!plan) continue;
 
 			plans.push(
 				{

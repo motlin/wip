@@ -2,6 +2,7 @@ import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
 import {admissionFlags, parseAdmissionThresholds} from "../../lib/admission-flags.js";
+import {advanceBlocker, planAdvanceWork} from "../../lib/advance-work.js";
 import {type ProjectSelection, selectsProject} from "../../lib/project-selection.js";
 import
 {
@@ -11,7 +12,6 @@ import
 	createRepoResourceLock,
 	discoverAllProjects,
 	getProjectsDirs,
-	planProject,
 	renderTree,
 	resolveAdvanceConcurrency,
 	type AdvanceEvent,
@@ -105,27 +105,22 @@ export default class Advance extends Command
 		for (const p of projects)
 		{
 			if (!selectsProject(selection, p.name)) continue;
-			if (p.dirty || p.detachedHead || !p.hasTestConfigured)
+			const blocker = advanceBlocker(p);
+			if (blocker)
 			{
 				children.push(
 					{
 						label: p.name,
 						status: "skipped",
-						detail: p.dirty ? "dirty" : p.detachedHead ? "detached head" : "no test configured",
+						detail: blocker,
 						children: [],
 					},
 				);
 				continue;
 			}
 
-			const plan = await planProject(
-				{
-					project: p.name,
-					dir: p.dir,
-					upstreamRef: p.upstreamRef,
-				},
-			);
-			if (plan.units.length === 0 && !plan.baseline.needsTest) continue;
+			const plan = await planAdvanceWork(p);
+			if (!plan) continue;
 
 			const actions = await createGitActions(
 				{

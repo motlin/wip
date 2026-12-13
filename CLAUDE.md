@@ -15,6 +15,8 @@
 - Keep 2-3 commits fully ready (the ready target) and advance lazily, by priority: after a restart or an upstream move, the ready count is recomputed from up-to-date green commits only, and the buffer rebases and retests the highest-priority candidates until the target is met again.
 - Never list or count a behind commit as ready.
 - Blockers rank above what they block: /queue opens with Set Up PR Refs, then Upstream Red, then Remote Only, all above the landing columns (`docs/work-stages.md`).
+- Priority only orders work, it never splits capacity: background work is one queue ordered by priority, then shortest remaining job (`candidate-rank.ts`); how many jobs run at once (`DEFAULT_CLASS_CAPS` in `packages/shared/src/lib/work-queue.ts`, `background.testWorkers`) and the ready target are separate knobs.
+- Design each state's actions from the user's next step: the primary action is what they do next (for an auto-fix, review it), and every other action must advance the work. No button whose outcome leaves nothing advanced, such as a bare "Drop fix".
 
 ## Build and Check Commands
 
@@ -99,3 +101,8 @@ Formatting uses [oxfmt-next-line](https://www.npmjs.com/package/oxfmt-next-line)
 - Opening braces on their own line
 - Double quotes for strings
 - Imports use `.js` extensions (TypeScript with ESM)
+- Client-reachable code (anything the web client's import graph reaches, including `server-fns.ts` in dev) imports node builtins as namespaces (`import * as fs from "node:fs"`), never named, and evaluates no node builtin, `execa` or `pino` at module top level: Vite turns `node:*` into a throwing proxy in the browser, which kills hydration on every route. Server-only modules load lazily through `await import()` (`no-node-imports.test.ts`).
+- Web pages value-import pure `@wip/shared` helpers from subpath exports (`@wip/shared/classify.js`, `@wip/shared/schemas.js`; add one to `packages/shared/package.json` for a new helper), never from the root barrel, which pulls server code into the client bundle. Only the production build shows it; `just check-client-bundle` (part of `just verify`) fails on it.
+- After a mutation, write the known result into the query cache with `queryClient.setQueryData`; never `invalidateQueries`, whose refetches rerun git and GitHub calls.
+- Return Drizzle and API results in their validated (Zod) shape; reshape only to add server-computed data, with no mapping layer after validation.
+- Stories (`packages/web/src/stories`) have 2-3 variants each (a happy path, an error path, at most one edge case), with props taken from real data in the codebase and validated through its Zod schemas; no exhaustive render-everything stories.

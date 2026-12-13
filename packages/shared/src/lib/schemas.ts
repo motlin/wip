@@ -692,8 +692,11 @@ export const ProjectInfoSchema = z.object(
 	{
 		name: z.string(),
 		dir: z.string(),
+		/** The canonical GitHub repo as an `owner/name` slug (for URLs and the API), not a git remote name. */
 		remote: z.string(),
+		/** The `origin` remote's GitHub repo as an `owner/name` slug, not a git remote name. */
 		originRemote: z.string(),
+		/** A git remote name (`.envrc` UPSTREAM_REMOTE, default `upstream`), unlike the two slugs above. */
 		upstreamRemote: z.string(),
 		upstreamBranch: z.string(),
 		upstreamRef: z.string(),

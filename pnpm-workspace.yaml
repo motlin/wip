@@ -6,6 +6,8 @@ minimumReleaseAgeIgnoreMissingTime: false
 packages:
   - "packages/*"
 catalog:
+  # Exact versions, never latest: a floating vite-plus once pulled a plugin API change under which TanStack Start
+  # mounted no SSR handler, so every route 404'd while /@vite/client still loaded. Bump deliberately, with a TanStack Start check.
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vitest: 5.1.2
   vite-plus: 1.9.0

@@ -48,6 +48,20 @@ interface TestJson
 	};
 }
 
+/** The parsed arguments both test modes read. */
+interface TestArgs
+{
+	project?: string;
+}
+
+/** The parsed flags both test modes read. */
+interface TestFlags
+{
+	"dry-run": boolean;
+	force: boolean;
+	"projects-dir"?: string;
+}
+
 export default class Test extends Command
 {
 	static override args =
@@ -120,18 +134,7 @@ export default class Test extends Command
 		return this.runBranchBased(args, flags);
 	}
 
-	private async runBranchBased(
-		args:
-		{
-			project?: string;
-		},
-		flags:
-		{
-			"dry-run": boolean;
-			force: boolean;
-			"projects-dir"?: string;
-		},
-	): Promise<TestJson>
+	private async runBranchBased(args: TestArgs, flags: TestFlags): Promise<TestJson>
 	{
 		const projectsDirs = getProjectsDirs(flags["projects-dir"]);
 		const projects = await discoverAllProjects(projectsDirs);
@@ -330,18 +333,7 @@ export default class Test extends Command
 		return this.finishRun(flags["dry-run"], testResults, skippedProjects, testedProjectCount);
 	}
 
-	private async runFast(
-		args:
-		{
-			project?: string;
-		},
-		flags:
-		{
-			"dry-run": boolean;
-			force: boolean;
-			"projects-dir"?: string;
-		},
-	): Promise<TestJson>
+	private async runFast(args: TestArgs, flags: TestFlags): Promise<TestJson>
 	{
 		const projectsDirs = getProjectsDirs(flags["projects-dir"]);
 		const projects = await discoverAllProjects(projectsDirs);

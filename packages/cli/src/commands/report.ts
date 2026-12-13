@@ -4,6 +4,7 @@ import {execa} from "execa";
 
 import {type Category, discoverAllProjects, getChildCommits, getPrStatuses, getProjectsDirs} from "@wip/shared";
 import {classifyGitChild} from "@wip/shared/classify.js";
+import {CATEGORY_ORDER} from "@wip/shared/schemas.js";
 
 interface ClassifiedChild
 {
@@ -66,38 +67,6 @@ type ReportJson = Record<ReportSection, ClassifiedChild[]> &
 	};
 	nextSteps: string[];
 };
-
-// Kanban left-to-right: full SDLC flow
-const CATEGORY_ORDER: Category[] = [
-	"pr_refs_missing",
-	"upstream_red",
-	"remote_only",
-	"snoozed",
-	"skippable",
-	"untriaged",
-	"triaged",
-	"no_test",
-	"detached_head",
-	"local_changes",
-	"ready_to_test",
-	"test_running",
-	"test_failed",
-	"needs_rebase",
-	"rebase_unknown",
-	"rebase_conflicts",
-	"rebase_stuck",
-	"tests_passed",
-	"ready_to_push",
-	"pushing",
-	"pushed_no_pr",
-	"checks_unknown",
-	"checks_running",
-	"checks_failed",
-	"checks_passed",
-	"review_comments",
-	"changes_requested",
-	"approved",
-];
 
 const CATEGORY_LABELS: Record<Category, string> =
 {

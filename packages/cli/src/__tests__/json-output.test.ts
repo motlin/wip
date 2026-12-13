@@ -1,6 +1,7 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from "vite-plus/test";
 import {loadTestConfig} from "./test-config.js";
 import path from "node:path";
+import * as util from "node:util";
 
 import type {ChildCommit, ProjectInfo} from "@wip/shared";
 
@@ -590,6 +591,51 @@ describe("JSON output mode", () =>
 					],
 					readyToPush: [],
 				},
+			);
+		});
+	});
+
+	describe("report", () =>
+	{
+		it("lists categories in the canonical CATEGORY_ORDER", async () =>
+		{
+			vi.mocked(discoverAllProjects).mockResolvedValue([
+				{
+					...fakeProject,
+					dirty: true,
+					hasTestConfigured: false,
+				},
+			]);
+			vi.mocked(getChildCommits).mockResolvedValue([
+				{
+					...fakeChild,
+					testStatus: "unknown",
+				},
+				{
+					...fakeChildFailed,
+					testStatus: "unknown",
+				},
+			]);
+			vi.mocked(execa).mockResolvedValueOnce(
+				{
+					exitCode: 0,
+					stdout: `${fakeChild.sha}\n`,
+					stderr: "",
+				} as never,
+			);
+			const {default: Report} = await import("../commands/report.js");
+			await Report.run(["--summary", "--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(util.stripVTControlCharacters(capture.getOutput())).toBe(
+				[
+					"WIP Report — 1 projects, 2 children\n",
+					"Local changes — dirty worktree (1)",
+					"",
+					"No test configured (1)",
+					"",
+					"Next steps:",
+					"  cd ~/projects/test-project  # clean worktree, unblock 1",
+				].join("\n"),
 			);
 		});
 	});

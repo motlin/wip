@@ -2,6 +2,7 @@ import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
 import {admissionFlags, parseAdmissionThresholds} from "../../lib/admission-flags.js";
+import {type ProjectSelection, selectsProject} from "../../lib/project-selection.js";
 import
 {
 	advanceProject,
@@ -10,7 +11,6 @@ import
 	createRepoResourceLock,
 	discoverAllProjects,
 	getProjectsDirs,
-	matchesFilters,
 	planProject,
 	renderTree,
 	resolveAdvanceConcurrency,
@@ -79,8 +79,12 @@ export default class Advance extends Command
 	{
 		const {args, flags} = await this.parse(Advance);
 		const autonomy = flags["dry-run"] ? "dry-run" : "run";
-		const include = flags.include ?? [];
-		const exclude = flags.exclude ?? [];
+		const selection: ProjectSelection =
+		{
+			project: args.project,
+			include: flags.include,
+			exclude: flags.exclude,
+		};
 		const projects = await discoverAllProjects(getProjectsDirs(flags["projects-dir"]));
 
 		const onEvent = (e: AdvanceEvent): void =>
@@ -100,8 +104,7 @@ export default class Advance extends Command
 		/* oxlint-disable no-await-in-loop -- projects advance sequentially: ordered progress output and bounded subprocess load */
 		for (const p of projects)
 		{
-			if (args.project && p.name !== args.project) continue;
-			if (!args.project && !matchesFilters(p.name, include, exclude)) continue;
+			if (!selectsProject(selection, p.name)) continue;
 			if (p.dirty || p.detachedHead || !p.hasTestConfigured)
 			{
 				children.push(

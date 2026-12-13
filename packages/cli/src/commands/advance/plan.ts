@@ -1,11 +1,11 @@
 import {Args, Command, Flags} from "@oclif/core";
 
+import {type ProjectSelection, selectsProject} from "../../lib/project-selection.js";
 import
 {
 	type AdvancePlan,
 	discoverAllProjects,
 	getProjectsDirs,
-	matchesFilters,
 	planProject,
 	resolveAdvanceConcurrency,
 } from "@wip/shared";
@@ -64,16 +64,19 @@ export default class AdvancePlanCommand extends Command
 	async run(): Promise<ProjectPlan[]>
 	{
 		const {args, flags} = await this.parse(AdvancePlanCommand);
-		const include = flags.include ?? [];
-		const exclude = flags.exclude ?? [];
+		const selection: ProjectSelection =
+		{
+			project: args.project,
+			include: flags.include,
+			exclude: flags.exclude,
+		};
 		const projects = await discoverAllProjects(getProjectsDirs(flags["projects-dir"]));
 
 		const plans: ProjectPlan[] = [];
 		/* oxlint-disable no-await-in-loop -- projects are planned sequentially to bound git subprocess load */
 		for (const p of projects)
 		{
-			if (args.project && p.name !== args.project) continue;
-			if (!args.project && !matchesFilters(p.name, include, exclude)) continue;
+			if (!selectsProject(selection, p.name)) continue;
 			if (p.dirty || p.detachedHead || !p.hasTestConfigured) continue;
 
 			const plan = await planProject(

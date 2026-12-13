@@ -2,6 +2,7 @@ import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
 import {admissionFlags, parseAdmissionThresholds} from "../lib/admission-flags.js";
+import {type ProjectSelection, selectsProject} from "../lib/project-selection.js";
 import
 {
 	createMachineBuildLock,
@@ -14,7 +15,6 @@ import
 	loadInventory,
 	selectTrackedProjects,
 	ladderResultsToTree,
-	matchesFilters,
 	renderTree,
 	getLadderBackgroundRebase,
 	runLadderAcrossProjects,
@@ -105,14 +105,15 @@ export default class Ladder extends Command
 				`No project registry at ${getInventoryPath()}; import one with \`wip inventory import\` before running the ladder on every project`,
 			);
 		}
-		const include = flags.include ?? [];
-		const exclude = flags.exclude ?? [];
+		const selection: ProjectSelection =
+		{
+			project: args.project,
+			include: flags.include,
+			exclude: flags.exclude,
+		};
 		const discovered = await discoverAllProjects(getProjectsDirs(flags["projects-dir"]));
-		const projects = args.project
-			? discovered.filter((p) => p.name === args.project)
-			: selectTrackedProjects(discovered, loadInventory().projects).filter((p) =>
-					matchesFilters(p.name, include, exclude),
-				);
+		const candidates = args.project ? discovered : selectTrackedProjects(discovered, loadInventory().projects);
+		const projects = candidates.filter((p) => selectsProject(selection, p.name));
 		if (args.project && projects.length === 0)
 		{
 			this.error(`Unknown project: ${args.project}`);

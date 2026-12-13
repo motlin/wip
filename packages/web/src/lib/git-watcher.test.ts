@@ -126,7 +126,7 @@ describe("startGitWatcher", () =>
 		);
 	});
 
-	it("delivers a ref change that lands while the repo's watcher events are suppressed, once suppression ends", async () =>
+	it("delivers ref changes that land while the repo's watcher events are suppressed as one fire, the moment suppression ends", async () =>
 	{
 		fires.length = 0;
 		const refsListener = watchListeners.get(path.join(repoDir.value, ".git", "refs"));
@@ -138,11 +138,17 @@ describe("startGitWatcher", () =>
 			{
 				refsListener?.("rename", path.join("heads", "feature"));
 				// Past the debounce, so the fire is due inside the suppressed window.
-				await vi.advanceTimersByTimeAsync(800);
+				await vi.advanceTimersByTimeAsync(600);
+				refsListener?.("rename", path.join("heads", "other"));
+				await vi.advanceTimersByTimeAsync(600);
 				expect(fires).toEqual([]);
 			});
-			// Suppression lingers for its cooldown, then the deferred fire lands.
-			await vi.advanceTimersByTimeAsync(2000);
+			// Suppression lingers for its 1s cooldown; the deferred fires land as one when it ends.
+			await vi.advanceTimersByTimeAsync(999);
+			expect(fires).toEqual([]);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(fires).toEqual(["avalon-online"]);
+			await vi.advanceTimersByTimeAsync(5000);
 			expect(fires).toEqual(["avalon-online"]);
 		}
 		finally

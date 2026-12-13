@@ -1,6 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
 
-import {isWatcherSuppressed, resetWatcherSuppression, suppressWatcherEvents} from "./watch-suppression";
+import
+{
+	afterWatcherSuppression,
+	isWatcherSuppressed,
+	resetWatcherSuppression,
+	suppressWatcherEvents,
+} from "./watch-suppression";
 
 beforeEach(() =>
 {
@@ -35,14 +41,24 @@ describe("suppressWatcherEvents", () =>
 		});
 	});
 
-	it("keeps suppressing during the cooldown after the work finishes", async () =>
+	it("keeps suppressing during the cooldown after the work finishes, and a suppression started in it restarts the wait", async () =>
 	{
+		const fired: string[] = [];
+		afterWatcherSuppression("alpha", () => fired.push("idle"));
+		expect(fired).toEqual(["idle"]);
+
 		await suppressWatcherEvents("alpha", async () => {});
+		afterWatcherSuppression("alpha", () => fired.push("held"));
 
 		expect(isWatcherSuppressed("alpha")).toBe(true);
+		vi.advanceTimersByTime(500);
+		await suppressWatcherEvents("alpha", async () => {});
+		vi.advanceTimersByTime(999);
+		expect(fired).toEqual(["idle"]);
 
-		vi.advanceTimersByTime(2000);
+		vi.advanceTimersByTime(1);
 		expect(isWatcherSuppressed("alpha")).toBe(false);
+		expect(fired).toEqual(["idle", "held"]);
 	});
 
 	it("stays suppressed while any overlapping suppression is active", async () =>

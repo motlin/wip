@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import {log} from "@wip/shared/services/logger-pino.js";
 import type {ProjectInfo} from "@wip/shared";
-import {isWatcherSuppressed} from "./watch-suppression.js";
+import {afterWatcherSuppression} from "./watch-suppression.js";
 
 const DEBOUNCE_MS = 500;
 // `index` matters: git rewrites it on nearly every read-ish operation
@@ -24,6 +24,8 @@ interface WatchedProject
 	watchers: fs.FSWatcher[];
 	debounceTimer: NodeJS.Timeout | null;
 	retryTimer: NodeJS.Timeout | null;
+	/** A fire is held until the project's watcher suppression ends; later fires join it. */
+	awaitingSuppressionEnd: boolean;
 	/** Consecutive failed watch rounds; reset once a change event arrives. */
 	failures: number;
 }
@@ -44,23 +46,25 @@ function triggerRefresh(project: WatchedProject): void
 	{
 		project.debounceTimer = null;
 		// Checked at fire time, not event time. While our own refresh work
-		// (fetch, prune) runs, wait for it to finish rather than drop the fire:
-		// a real ref change can land in that window too, and the watch gate
+		// (fetch, prune) runs, hold the fire until it finishes rather than drop
+		// it: a real ref change can land in that window too, and the watch gate
 		// tells it apart from our own writes by comparing ref state.
-		if (isWatcherSuppressed(project.name))
+		if (project.awaitingSuppressionEnd) return;
+		project.awaitingSuppressionEnd = true;
+		afterWatcherSuppression(project.name, () =>
 		{
-			triggerRefresh(project);
-			return;
-		}
-		refresh?.(project.name).catch((error: unknown) =>
-		{
-			log.general.error(
-				{
-					project: project.name,
-					error,
-				},
-				"git-watcher refresh failed",
-			);
+			project.awaitingSuppressionEnd = false;
+			if (watched.get(project.name) !== project) return;
+			refresh?.(project.name).catch((error: unknown) =>
+			{
+				log.general.error(
+					{
+						project: project.name,
+						error,
+					},
+					"git-watcher refresh failed",
+				);
+			});
 		});
 	}, DEBOUNCE_MS);
 }
@@ -205,6 +209,7 @@ function syncWatchers(projects: ProjectInfo[]): void
 			watchers: [],
 			debounceTimer: null,
 			retryTimer: null,
+			awaitingSuppressionEnd: false,
 			failures: 0,
 		};
 		watched.set(p.name, project);

@@ -28,6 +28,15 @@ function getQueue(): WorkQueue
 	return queue;
 }
 
+/**
+ * Replace the queue runInRepoQueue uses; `undefined` goes back to the default one on the next call.
+ * Tests pass a queue without the system probe and the on-disk locks, so a loaded machine can't delay them.
+ */
+export function setRepoQueue(next: WorkQueue | undefined): void
+{
+	queue = next;
+}
+
 let nextKey = 1;
 
 /** Run `fn` as a queued job holding the repo's lock; resolves with its result and rethrows its error. */

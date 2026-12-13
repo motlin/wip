@@ -12,7 +12,7 @@ pre-commit = "4.7.0"
 "npm:oxfmt-next-line" = { version = "0.75.0", allow_low_downloads = true }
 # pre-commit and its pre-commit-hooks and yamllint hooks run on Python. Pin it
 # here, since mise refuses a python3 shim that resolves back to itself.
-python = "3.15.0"
+python = "3.15.3"
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]

@@ -226,6 +226,13 @@ export default class Test extends Command
 				);
 
 				const logPath = path.join(logDir, `${child.sha}.log`);
+				const tested =
+				{
+					project: p.name,
+					sha: child.sha,
+					shortSha: child.shortSha,
+					branch: branchName,
+				};
 				fs.writeFileSync(logPath, result.logContent + "\n");
 
 				if (result.exitCode === 0)
@@ -234,10 +241,7 @@ export default class Test extends Command
 					this.log(chalk.green(`  ${child.shortSha} ${branchName} passed`));
 					testResults.push(
 						{
-							project: p.name,
-							sha: child.sha,
-							shortSha: child.shortSha,
-							branch: branchName,
+							...tested,
 							status: "passed",
 							exitCode: 0,
 							logPath,
@@ -266,10 +270,7 @@ export default class Test extends Command
 						this.log(chalk.green(`  ${child.shortSha} ${branchName} fixed ✓`));
 						testResults.push(
 							{
-								project: p.name,
-								sha: child.sha,
-								shortSha: child.shortSha,
-								branch: branchName,
+								...tested,
 								status: "fixed",
 								exitCode: 0,
 								logPath,
@@ -283,10 +284,7 @@ export default class Test extends Command
 						this.log(chalk.dim(`  Log: ${logPath}`));
 						testResults.push(
 							{
-								project: p.name,
-								sha: child.sha,
-								shortSha: child.shortSha,
-								branch: branchName,
+								...tested,
 								status: "failed",
 								exitCode: result.exitCode,
 								logPath,
@@ -303,10 +301,7 @@ export default class Test extends Command
 					this.log(chalk.dim(`  Log: ${logPath}`));
 					testResults.push(
 						{
-							project: p.name,
-							sha: child.sha,
-							shortSha: child.shortSha,
-							branch: branchName,
+							...tested,
 							status: "failed",
 							exitCode: result.exitCode,
 							logPath,

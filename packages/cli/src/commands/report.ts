@@ -15,61 +15,57 @@ interface ClassifiedChild
 	category: Category;
 }
 
-interface ReportJson
+/**
+ * The categories `wip report --json` reports, each under its JSON key, in output order: the key holds
+ * the category's children and `summary.<key>` their count.
+ */
+const REPORT_SECTIONS =
 {
-	summary:
+	snoozed: "snoozed",
+	skippable: "skippable",
+	untriaged: "untriaged",
+	triaged: "triaged",
+	noTest: "no_test",
+	detachedHead: "detached_head",
+	localChanges: "local_changes",
+	readyToTest: "ready_to_test",
+	testRunning: "test_running",
+	testFailed: "test_failed",
+	needsRebase: "needs_rebase",
+	rebaseUnknown: "rebase_unknown",
+	rebaseConflicts: "rebase_conflicts",
+	rebaseStuck: "rebase_stuck",
+	readyToPush: "ready_to_push",
+	pushedNoPr: "pushed_no_pr",
+	checksUnknown: "checks_unknown",
+	checksRunning: "checks_running",
+	checksFailed: "checks_failed",
+	checksPassed: "checks_passed",
+	reviewComments: "review_comments",
+	changesRequested: "changes_requested",
+	approved: "approved",
+} as const satisfies Record<string, Category>;
+
+type ReportSection = keyof typeof REPORT_SECTIONS;
+
+/** One value per report section, computed from the section's category. */
+function mapReportSections<T>(value: (category: Category) => T): Record<ReportSection, T>
+{
+	// eslint-disable-next-line typescript/no-unsafe-type-assertion -- fromEntries widens the keys to string; they are REPORT_SECTIONS's own keys
+	return Object.fromEntries(
+		Object.entries(REPORT_SECTIONS).map(([section, category]) => [section, value(category)]),
+	) as Record<ReportSection, T>;
+}
+
+type ReportJson = Record<ReportSection, ClassifiedChild[]> &
+{
+	summary: Record<ReportSection, number> &
 	{
 		projects: number;
 		children: number;
-		snoozed: number;
-		skippable: number;
-		untriaged: number;
-		triaged: number;
-		noTest: number;
-		detachedHead: number;
-		localChanges: number;
-		readyToTest: number;
-		testRunning: number;
-		testFailed: number;
-		needsRebase: number;
-		rebaseUnknown: number;
-		rebaseConflicts: number;
-		rebaseStuck: number;
-		readyToPush: number;
-		pushedNoPr: number;
-		checksUnknown: number;
-		checksRunning: number;
-		checksFailed: number;
-		checksPassed: number;
-		reviewComments: number;
-		changesRequested: number;
-		approved: number;
 	};
-	snoozed: ClassifiedChild[];
-	skippable: ClassifiedChild[];
-	untriaged: ClassifiedChild[];
-	triaged: ClassifiedChild[];
-	noTest: ClassifiedChild[];
-	detachedHead: ClassifiedChild[];
-	localChanges: ClassifiedChild[];
-	readyToTest: ClassifiedChild[];
-	testRunning: ClassifiedChild[];
-	testFailed: ClassifiedChild[];
-	needsRebase: ClassifiedChild[];
-	rebaseUnknown: ClassifiedChild[];
-	rebaseConflicts: ClassifiedChild[];
-	rebaseStuck: ClassifiedChild[];
-	readyToPush: ClassifiedChild[];
-	pushedNoPr: ClassifiedChild[];
-	checksUnknown: ClassifiedChild[];
-	checksRunning: ClassifiedChild[];
-	checksFailed: ClassifiedChild[];
-	checksPassed: ClassifiedChild[];
-	reviewComments: ClassifiedChild[];
-	changesRequested: ClassifiedChild[];
-	approved: ClassifiedChild[];
 	nextSteps: string[];
-}
+};
 
 // Kanban left-to-right: full SDLC flow
 const CATEGORY_ORDER: Category[] = [
@@ -332,53 +328,9 @@ export default class Report extends Command
 			{
 				projects: projectCount,
 				children: totalChildren,
-				snoozed: grouped.snoozed.length,
-				skippable: grouped.skippable.length,
-				untriaged: grouped.untriaged.length,
-				triaged: grouped.triaged.length,
-				noTest: grouped.no_test.length,
-				detachedHead: grouped.detached_head.length,
-				localChanges: grouped.local_changes.length,
-				readyToTest: grouped.ready_to_test.length,
-				testRunning: grouped.test_running.length,
-				testFailed: grouped.test_failed.length,
-				needsRebase: grouped.needs_rebase.length,
-				rebaseUnknown: grouped.rebase_unknown.length,
-				rebaseConflicts: grouped.rebase_conflicts.length,
-				rebaseStuck: grouped.rebase_stuck.length,
-				readyToPush: grouped.ready_to_push.length,
-				pushedNoPr: grouped.pushed_no_pr.length,
-				checksUnknown: grouped.checks_unknown.length,
-				checksRunning: grouped.checks_running.length,
-				checksFailed: grouped.checks_failed.length,
-				checksPassed: grouped.checks_passed.length,
-				reviewComments: grouped.review_comments.length,
-				changesRequested: grouped.changes_requested.length,
-				approved: grouped.approved.length,
+				...mapReportSections((category) => grouped[category].length),
 			},
-			snoozed: grouped.snoozed,
-			skippable: grouped.skippable,
-			untriaged: grouped.untriaged,
-			triaged: grouped.triaged,
-			noTest: grouped.no_test,
-			detachedHead: grouped.detached_head,
-			localChanges: grouped.local_changes,
-			readyToTest: grouped.ready_to_test,
-			testRunning: grouped.test_running,
-			testFailed: grouped.test_failed,
-			needsRebase: grouped.needs_rebase,
-			rebaseUnknown: grouped.rebase_unknown,
-			rebaseConflicts: grouped.rebase_conflicts,
-			rebaseStuck: grouped.rebase_stuck,
-			readyToPush: grouped.ready_to_push,
-			pushedNoPr: grouped.pushed_no_pr,
-			checksUnknown: grouped.checks_unknown,
-			checksRunning: grouped.checks_running,
-			checksFailed: grouped.checks_failed,
-			checksPassed: grouped.checks_passed,
-			reviewComments: grouped.review_comments,
-			changesRequested: grouped.changes_requested,
-			approved: grouped.approved,
+			...mapReportSections((category) => grouped[category]),
 			nextSteps,
 		};
 

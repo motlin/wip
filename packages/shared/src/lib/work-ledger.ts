@@ -37,9 +37,9 @@ export interface ObservedWorkItem
 	state: string;
 }
 
-function isTerminal(state: string): boolean
+function isTerminal(state: string): state is TerminalWorkState
 {
-	return (TERMINAL_WORK_STATES as readonly string[]).includes(state);
+	return TERMINAL_WORK_STATES.some((terminal) => terminal === state);
 }
 
 function sameItem(a: WorkItem, b: WorkItem): boolean

@@ -494,6 +494,30 @@ describe("JSON output mode", () =>
 
 			expect(result).toStrictEqual(expectedChildrenRunResult);
 		});
+
+		it("counts a running test as unknown, as results does", async () =>
+		{
+			vi.mocked(getChildCommits).mockResolvedValue([
+				{
+					...fakeChild,
+					testStatus: "running",
+				},
+			]);
+			const {default: Children} = await import("../commands/children.js");
+			const result = await Children.run(
+				["--json", "--projects-dir", "/tmp/fake-projects"],
+				await loadTestConfig(),
+			);
+
+			expect(result.summary).toStrictEqual(
+				{
+					total: 1,
+					passed: 0,
+					failed: 0,
+					unknown: 1,
+				},
+			);
+		});
 	});
 
 	describe("results --json", () =>

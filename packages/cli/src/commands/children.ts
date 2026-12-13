@@ -1,6 +1,7 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
+import {summarizeTestStatuses, type TestStatusSummary} from "../lib/test-status-summary.js";
 import {type ChildCommit, discoverAllProjects, getChildCommits, getProjectsDirs} from "@wip/shared";
 
 interface ProjectChildren
@@ -13,13 +14,7 @@ interface ProjectChildren
 interface ChildrenJson
 {
 	projects: ProjectChildren[];
-	summary:
-	{
-		total: number;
-		passed: number;
-		failed: number;
-		unknown: number;
-	};
+	summary: TestStatusSummary;
 }
 
 export default class Children extends Command
@@ -81,24 +76,12 @@ export default class Children extends Command
 		}
 		/* oxlint-enable no-await-in-loop */
 
-		const total = results.reduce((sum, r) => sum + r.children.length, 0);
-		const passed = results.reduce((sum, r) => sum + r.children.filter((c) => c.testStatus === "passed").length, 0);
-		const failed = results.reduce((sum, r) => sum + r.children.filter((c) => c.testStatus === "failed").length, 0);
-		const unknown = results.reduce(
-			(sum, r) => sum + r.children.filter((c) => c.testStatus === "unknown").length,
-			0,
-		);
+		const summary = summarizeTestStatuses(results.flatMap((r) => r.children));
 
 		const output: ChildrenJson =
 		{
 			projects: results,
-			summary:
-			{
-				total,
-				passed,
-				failed,
-				unknown,
-			},
+			summary,
 		};
 
 		if (results.length === 0)
@@ -129,7 +112,7 @@ export default class Children extends Command
 		}
 
 		this.log(
-			`\nTotal: ${total} children — ${chalk.green(`${passed} passed`)}, ${chalk.red(`${failed} failed`)}, ${chalk.yellow(`${unknown} unknown`)}`,
+			`\nTotal: ${summary.total} children — ${chalk.green(`${summary.passed} passed`)}, ${chalk.red(`${summary.failed} failed`)}, ${chalk.yellow(`${summary.unknown} unknown`)}`,
 		);
 
 		return output;

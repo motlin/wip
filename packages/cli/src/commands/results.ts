@@ -1,7 +1,8 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
-import {discoverAllProjects, getChildCommits, getProjectsDirs} from "@wip/shared";
+import {summarizeTestStatuses, type TestStatusSummary} from "../lib/test-status-summary.js";
+import {discoverAllProjects, getChildCommits, getProjectsDirs, type TestStatus} from "@wip/shared";
 
 interface ResultEntry
 {
@@ -9,19 +10,13 @@ interface ResultEntry
 	sha: string;
 	shortSha: string;
 	subject: string;
-	testStatus: string;
+	testStatus: TestStatus;
 }
 
 interface ResultsJson
 {
 	results: ResultEntry[];
-	summary:
-	{
-		total: number;
-		passed: number;
-		failed: number;
-		unknown: number;
-	};
+	summary: TestStatusSummary;
 }
 
 export default class Results extends Command
@@ -76,9 +71,6 @@ export default class Results extends Command
 		const projects = await discoverAllProjects(projectsDirs);
 
 		const allResults: ResultEntry[] = [];
-		let passedCount = 0;
-		let failedCount = 0;
-		let unknownCount = 0;
 
 		/* oxlint-disable no-await-in-loop -- projects are processed sequentially to bound git subprocess load and keep output ordered */
 		for (const p of projects)
@@ -125,24 +117,15 @@ export default class Results extends Command
 
 					this.log(`${statusLabel} ${c.shortSha} ${c.subject}`);
 				}
-
-				if (c.testStatus === "passed") passedCount++;
-				else if (c.testStatus === "failed") failedCount++;
-				else unknownCount++;
 			}
 		}
 		/* oxlint-enable no-await-in-loop */
 
+		const summary = summarizeTestStatuses(allResults);
 		const output: ResultsJson =
 		{
 			results: allResults,
-			summary:
-			{
-				total: allResults.length,
-				passed: passedCount,
-				failed: failedCount,
-				unknown: unknownCount,
-			},
+			summary,
 		};
 
 		if (allResults.length === 0)
@@ -154,7 +137,7 @@ export default class Results extends Command
 		if (!flags.quiet)
 		{
 			this.log(
-				`\n${allResults.length} results: ${chalk.green(`${passedCount} good`)}, ${chalk.red(`${failedCount} bad`)}, ${chalk.yellow(`${unknownCount} unknown`)}`,
+				`\n${summary.total} results: ${chalk.green(`${summary.passed} good`)}, ${chalk.red(`${summary.failed} bad`)}, ${chalk.yellow(`${summary.unknown} unknown`)}`,
 			);
 		}
 

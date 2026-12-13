@@ -196,7 +196,7 @@ async function existingCommits(
 	dir: string,
 	misses: string[],
 	patchIds: Map<string, string>,
-	sizes: Map<string, unknown>,
+	sizes: ReadonlyMap<string, Omit<CommitFacts, "patchId">>,
 ): Promise<string[]>
 {
 	const silent = misses.filter((sha) => !patchIds.has(sha) && !sizes.has(sha));

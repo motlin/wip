@@ -112,15 +112,20 @@ export default class Push extends Command
 						.replaceAll(/[^a-z0-9]+/g, "-")
 						.replace(/^-|-$/g, "");
 
+				const candidate =
+				{
+					sha: child.sha,
+					shortSha: child.shortSha,
+					branch: branchName,
+					subject: child.subject,
+				};
+
 				if (flags["dry-run"])
 				{
 					this.log(`  would push ${child.shortSha} ${child.subject} \u2192 ${branchName}`);
 					pushResults.push(
 						{
-							sha: child.sha,
-							shortSha: child.shortSha,
-							branch: branchName,
-							subject: child.subject,
+							...candidate,
 							status: "planned",
 						},
 					);
@@ -144,10 +149,7 @@ export default class Push extends Command
 					this.log(chalk.green(`  \u2713 pushed ${child.shortSha} \u2192 ${branchName}`));
 					const result: PushResult =
 					{
-						sha: child.sha,
-						shortSha: child.shortSha,
-						branch: branchName,
-						subject: child.subject,
+						...candidate,
 						status: "pushed",
 					};
 
@@ -166,10 +168,7 @@ export default class Push extends Command
 					this.log(chalk.red(`  \u2717 failed to push ${child.shortSha}: ${pushResult.stderr}`));
 					pushResults.push(
 						{
-							sha: child.sha,
-							shortSha: child.shortSha,
-							branch: branchName,
-							subject: child.subject,
+							...candidate,
 							status: "failed",
 							error: pushResult.stderr,
 						},

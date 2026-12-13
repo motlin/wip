@@ -3,7 +3,7 @@ import * as path from "node:path";
 import {spawnSync} from "node:child_process";
 
 import {parseFailedTests} from "@wip/shared/baseline-failures.js";
-import {afterEach, describe, expect, it} from "vite-plus/test";
+import {afterAll, beforeAll, describe, expect, it} from "vite-plus/test";
 
 import {createWorld, fsmonitorDaemonSockets} from "./landing-world.mjs";
 
@@ -11,29 +11,41 @@ const SUITE_FSMONITOR_KEYS = ["GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFI
 
 describe("landing world", () =>
 {
+	// One world for every test: each touches its own repo, and building the whole world (about 8s idle)
+	// once per test pushed them past the 30s timeout under a full parallel suite run.
 	let world;
-	const savedEnv = {};
 
-	afterEach(() =>
+	beforeAll(() =>
 	{
-		world?.remove();
-		world = undefined;
-		for (const key of SUITE_FSMONITOR_KEYS)
-		{
-			if (savedEnv[key] === undefined) delete process.env[key];
-			else process.env[key] = savedEnv[key];
-		}
-	});
-
-	it("starts no git fsmonitor daemon in its repos, even with the test suite's own guard gone and a repo turning fsmonitor on", () =>
-	{
-		// The harness runs under plain node, not the test setup that already pins core.fsmonitor=false.
+		// The harness runs under plain node, not the test setup that already pins core.fsmonitor=false,
+		// so the world is built without that guard.
+		const savedEnv = {};
 		for (const key of SUITE_FSMONITOR_KEYS)
 		{
 			savedEnv[key] = process.env[key];
 			delete process.env[key];
 		}
-		world = createWorld();
+		try
+		{
+			world = createWorld();
+		}
+		finally
+		{
+			for (const key of SUITE_FSMONITOR_KEYS)
+			{
+				if (savedEnv[key] === undefined) delete process.env[key];
+				else process.env[key] = savedEnv[key];
+			}
+		}
+	}, 120_000);
+
+	afterAll(() =>
+	{
+		world?.remove();
+	});
+
+	it("starts no git fsmonitor daemon in its repos, even with the test suite's own guard gone and a repo turning fsmonitor on", () =>
+	{
 		const clone = world.repos.widgets.clone;
 		world.git(clone, "config", "core.fsmonitor", "true");
 		world.git(clone, "status", "--porcelain");
@@ -66,7 +78,6 @@ describe("landing world", () =>
 
 	it("gives bolts a fragile commit whose test fails, and the fake claude's /build:fix commits a separate fixup that passes", () =>
 	{
-		world = createWorld();
 		const {bolts} = world.repos;
 		const failing = world.shas.fragileSha;
 		const failed = spawnSync(
@@ -120,7 +131,6 @@ describe("landing world", () =>
 
 	it("gives levers a foreign red upstream whose test log names its failures: the harmless commit fails only the baseline's, the regressing one adds one", () =>
 	{
-		world = createWorld();
 		const {levers} = world.repos;
 		const failedTests = (sha) =>
 		{

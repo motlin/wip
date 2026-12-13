@@ -332,29 +332,7 @@ export default class Test extends Command
 		}
 		/* oxlint-enable no-await-in-loop */
 
-		const passedCount = testResults.filter((r) => r.status === "passed").length;
-		const failedCount = testResults.filter((r) => r.status === "failed").length;
-		const fixedCount = testResults.filter((r) => r.status === "fixed").length;
-
-		this.log(`\nTested ${testedProjectCount} projects, skipped ${skippedProjects.length} dirty`);
-		if (fixedCount > 0)
-		{
-			this.log(chalk.green(`Auto-fixed ${fixedCount} commits`));
-		}
-
-		return {
-			dryRun: flags["dry-run"],
-			results: testResults,
-			skippedProjects,
-			summary:
-			{
-				tested: testedProjectCount,
-				passed: passedCount,
-				failed: failedCount,
-				fixed: fixedCount,
-				skipped: skippedProjects.length,
-			},
-		};
+		return this.finishRun(flags["dry-run"], testResults, skippedProjects, testedProjectCount);
 	}
 
 	private async runFast(
@@ -488,21 +466,35 @@ export default class Test extends Command
 		}
 		/* oxlint-enable no-await-in-loop */
 
-		const passedCount = testResults.filter((r) => r.status === "passed").length;
-		const failedCount = testResults.filter((r) => r.status === "failed").length;
+		return this.finishRun(flags["dry-run"], testResults, skippedProjects, testedProjectCount);
+	}
+
+	/** Log the run's totals and return its JSON, whichever mode ran it. */
+	private finishRun(
+		dryRun: boolean,
+		results: TestResult[],
+		skippedProjects: string[],
+		testedProjectCount: number,
+	): TestJson
+	{
+		const fixedCount = results.filter((r) => r.status === "fixed").length;
 
 		this.log(`\nTested ${testedProjectCount} projects, skipped ${skippedProjects.length} dirty`);
+		if (fixedCount > 0)
+		{
+			this.log(chalk.green(`Auto-fixed ${fixedCount} commits`));
+		}
 
 		return {
-			dryRun: flags["dry-run"],
-			results: testResults,
+			dryRun,
+			results,
 			skippedProjects,
 			summary:
 			{
 				tested: testedProjectCount,
-				passed: passedCount,
-				failed: failedCount,
-				fixed: 0,
+				passed: results.filter((r) => r.status === "passed").length,
+				failed: results.filter((r) => r.status === "failed").length,
+				fixed: fixedCount,
 				skipped: skippedProjects.length,
 			},
 		};

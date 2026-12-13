@@ -22,7 +22,10 @@
 - `just format` -- format with oxfmt-next-line
 - `just check` -- lint + typecheck (with `--fix`)
 - `just test` -- build then run all tests
-- `just verify` -- check + build + typecheck + test (`just precommit` is a deprecated alias)
+- `just check-client-bundle` -- build, then fail if the browser bundle imports server-only modules (execa, node builtins), which break the page in production
+- `just check-storybook` -- build Storybook's static site and fail unless its index lists every story file
+- `just fallow` -- apply safe Fallow dead-code fixes, then fail on any dead code left (`just fallow-check` only checks)
+- `just verify` -- check + build + check-client-bundle + check-storybook + fallow + pre-commit + test (`--quick` skips tests; `just precommit` is a deprecated alias)
 - `pnpm --filter @wip/shared build` -- build the shared package only
 - `pnpm -r run test` -- run tests across all packages
 
@@ -30,6 +33,8 @@
 
 - `just serve` -- production build on port 3456 (wip.m4.notlin.com), database `~/.local/share/wip/wip.db`
 - `just dev` -- dev server on port 3457 (wip-dev.m4.notlin.com), database `~/.local/share/wip/wip-dev.db`
+- `just storybook` -- run Storybook for `packages/web`
+- `just db-cli` / `just db-web` -- open the production database `~/.local/share/wip/wip.db` in `sqlite3` / `datasette`
 - `WIP_DB_PATH` overrides the database file (`resolveDbPath` in `packages/shared/src/lib/db.ts`); `just dev` sets it so dev and production never share a database. Both scan state from disk independently.
 - `WIP_READY_BUFFER=false` (also `0`, `off`) keeps the ready buffer (`readyBufferEnabled` in `packages/web/src/lib/ready-buffer.ts`) from starting; it is on by default in production and `just dev` turns it off. A process lock (`~/.cache/wip/locks/ready-buffer.lock`) stops a second process from running it on the same repos even when both have it enabled.
 - Draft-PR verification is opt-in per repo: `verify: "draft-pr"` on its entry in `~/.config/wip/projects.json5` (`draftPrVerification` in `packages/shared/src/lib/inventory.ts`). With `landing: "pull-request"` also set explicitly, a public PR target (`prRepository`) and a workflow on the upstream branch that runs on `pull_request`, the ready buffer runs no local `git test` for that repo (baseline included): it force-pushes each commit with lease to its origin branch, opens one draft PR per branch (reused across rebases), and its GitHub checks decide green or checks failed. Any open PR whose head (`headRefOid`) is the commit's exact sha counts the same way, so an amend pushed by hand or a restart (which drops the in-memory marker) keeps a green PR card in the landing columns. Draft PRs awaiting checks count toward the ready target, a push the GitHub Actions gate holds retries after 60s, and Open PR on such a card marks the draft ready (`gh pr ready`) and turns on auto-merge where allowed. A private repo, one without `pull_request` workflows, one without explicit pull-request landing, or one where the GitHub token can't open the PRs (head branch in the PR repo itself and the token's `viewerPermission` there below WRITE; a fork's head needs only read; `prTokenShortfall` in `packages/shared/src/lib/github-viewer-permission.ts`) keeps local tests, and the Ready to Land column header says why. Open PR on such a token-short repo still pushes with git, then sends the tab to GitHub's prefilled new-PR (compare) page instead of opening the PR through the API.

@@ -109,6 +109,22 @@ vi.mock("execa", () => (
 vi.mock("../lib/repo-queue.js", () => (
 {
 	runInRepoQueue: async <T>(_project: string, _kind: string, _costClass: string, fn: () => Promise<T>) => await fn(),
+	runQueuedGit: async (
+		project:
+		{
+			dir: string;
+		},
+		_kind: string,
+		_costClass: string,
+		args: string[],
+	) =>
+		await execa(
+			"git",
+			["-C", project.dir, ...args],
+			{
+				reject: false,
+			},
+		),
 }));
 
 // Mock fs for test command

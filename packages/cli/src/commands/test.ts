@@ -1,10 +1,9 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
-import {execa} from "execa";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import {runInRepoQueue} from "../lib/repo-queue.js";
+import {runQueuedGit} from "../lib/repo-queue.js";
 import
 {
 	createBranchForChild,
@@ -21,7 +20,6 @@ import
 	testBranch,
 	testFix,
 } from "@wip/shared";
-import {log} from "@wip/shared/services/logger-pino.js";
 
 interface TestResult
 {
@@ -437,26 +435,7 @@ export default class Test extends Command
 				const shortSha = sha.slice(0, 7);
 				process.stdout.write(chalk.dim(`  ${shortSha} `));
 
-				const testStart = performance.now();
-				const result = await runInRepoQueue(p.name, "test", "build", async () =>
-					execa(
-						"git",
-						["-C", p.dir, ...testArgs],
-						{
-							reject: false,
-							env: miseEnv,
-						},
-					),
-				);
-				const testDuration = Math.round(performance.now() - testStart);
-				log.subprocess.debug(
-					{
-						cmd: "git",
-						args: ["-C", p.dir, ...testArgs],
-						duration: testDuration,
-					},
-					`git -C ${p.dir} ${testArgs.join(" ")} (${testDuration}ms)`,
-				);
+				const result = await runQueuedGit(p, "test", "build", testArgs, miseEnv);
 
 				const logContent = [result.stdout, result.stderr].filter(Boolean).join("\n");
 				const logPath = path.join(logDir, `${sha}.log`);

@@ -1,3 +1,5 @@
+import {execa} from "execa";
+
 import
 {
 	createMachineBuildLock,
@@ -7,6 +9,7 @@ import
 	type CostClass,
 	type WorkQueue,
 } from "@wip/shared";
+import {log} from "@wip/shared/services/logger-pino.js";
 
 /**
  * Process-wide queue for CLI commands that run git/test subprocesses. Same cost-class caps and
@@ -82,4 +85,54 @@ export async function runInRepoQueue<T>(
 		},
 	);
 	return outcome;
+}
+
+/**
+ * Run `git -C <dir> <args>` as a queued job holding the repo's lock, never rejecting on a nonzero
+ * exit, and log the command with its duration.
+ */
+export async function runQueuedGit(
+	project:
+	{
+		name: string;
+		dir: string;
+	},
+	kind: string,
+	costClass: CostClass,
+	args: string[],
+	env?: NodeJS.ProcessEnv,
+): Promise<
+{
+	exitCode?: number;
+	stdout: string;
+	stderr: string;
+}>
+{
+	const gitArgs = ["-C", project.dir, ...args];
+	const start = performance.now();
+	const result = await runInRepoQueue(project.name, kind, costClass, async () =>
+		execa(
+			"git",
+			gitArgs,
+			{
+				reject: false,
+				...(env
+					?
+						{
+							env,
+						}
+					: {}),
+			},
+		),
+	);
+	const duration = Math.round(performance.now() - start);
+	log.subprocess.debug(
+		{
+			cmd: "git",
+			args: gitArgs,
+			duration,
+		},
+		`git ${gitArgs.join(" ")} (${duration}ms)`,
+	);
+	return result;
 }

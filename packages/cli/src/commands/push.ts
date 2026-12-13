@@ -2,9 +2,8 @@ import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 import {execa} from "execa";
 
-import {runInRepoQueue} from "../lib/repo-queue.js";
+import {runInRepoQueue, runQueuedGit} from "../lib/repo-queue.js";
 import {discoverAllProjects, getChildCommits, getProjectsDirs, isDirty} from "@wip/shared";
-import {log} from "@wip/shared/services/logger-pino.js";
 
 interface PushResult
 {
@@ -130,46 +129,15 @@ export default class Push extends Command
 
 				if (!child.branch)
 				{
-					const branchStart = performance.now();
-					await runInRepoQueue(p.name, "branch", "git-write", async () =>
-						execa(
-							"git",
-							["-C", p.dir, "branch", branchName, child.sha],
-							{
-								reject: false,
-							},
-						),
-					);
-					const branchDuration = Math.round(performance.now() - branchStart);
-					log.subprocess.debug(
-						{
-							cmd: "git",
-							args: ["-C", p.dir, "branch", branchName, child.sha],
-							duration: branchDuration,
-						},
-						`git -C ${p.dir} branch ${branchName} ${child.sha} (${branchDuration}ms)`,
-					);
+					await runQueuedGit(p, "branch", "git-write", ["branch", branchName, child.sha]);
 				}
 
-				const pushStart = performance.now();
-				const pushResult = await runInRepoQueue(p.name, "push", "git-write", async () =>
-					execa(
-						"git",
-						["-C", p.dir, "push", "-u", p.upstreamRemote, `${child.sha}:refs/heads/${branchName}`],
-						{
-							reject: false,
-						},
-					),
-				);
-				const pushDuration = Math.round(performance.now() - pushStart);
-				log.subprocess.debug(
-					{
-						cmd: "git",
-						args: ["-C", p.dir, "push", "-u", p.upstreamRemote, `${child.sha}:refs/heads/${branchName}`],
-						duration: pushDuration,
-					},
-					`git -C ${p.dir} push -u ${p.upstreamRemote} ${child.sha}:refs/heads/${branchName} (${pushDuration}ms)`,
-				);
+				const pushResult = await runQueuedGit(p, "push", "git-write", [
+					"push",
+					"-u",
+					p.upstreamRemote,
+					`${child.sha}:refs/heads/${branchName}`,
+				]);
 
 				if (pushResult.exitCode === 0)
 				{

@@ -82,41 +82,6 @@ export const prFailedChecks = sqliteTable(
 	],
 );
 
-export const reportCache = sqliteTable(
-	"report_cache",
-	{
-		id: integer("id").notNull().default(1),
-		data: text("data").notNull(),
-		systemFrom: text("system_from").notNull(),
-		systemTo: text("system_to").notNull().default(FAR_FUTURE),
-	},
-	(table) => [
-		primaryKey(
-			{
-				columns: [table.id, table.systemTo],
-			},
-		),
-	],
-);
-
-export const miseEnvVars = sqliteTable(
-	"mise_env_vars",
-	{
-		dir: text("dir").notNull(),
-		systemFrom: text("system_from").notNull(),
-		key: text("key").notNull(),
-		value: text("value").notNull(),
-		systemTo: text("system_to").notNull().default(FAR_FUTURE),
-	},
-	(table) => [
-		primaryKey(
-			{
-				columns: [table.dir, table.systemTo, table.key],
-			},
-		),
-	],
-);
-
 export const miseEnvCache = sqliteTable(
 	"mise_env_cache",
 	{
@@ -193,23 +158,6 @@ export const githubIssueLabels = sqliteTable(
 	],
 );
 
-export const githubIssuesCache = sqliteTable(
-	"github_issues_cache",
-	{
-		id: integer("id").notNull().default(1),
-		data: text("data").notNull(),
-		systemFrom: text("system_from").notNull(),
-		systemTo: text("system_to").notNull().default(FAR_FUTURE),
-	},
-	(table) => [
-		primaryKey(
-			{
-				columns: [table.id, table.systemTo],
-			},
-		),
-	],
-);
-
 export const githubProjectItems = sqliteTable(
 	"github_project_items",
 	{
@@ -250,23 +198,6 @@ export const githubProjectItemLabels = sqliteTable(
 		primaryKey(
 			{
 				columns: [table.systemFrom, table.itemId, table.labelName],
-			},
-		),
-	],
-);
-
-export const githubProjectItemsCache = sqliteTable(
-	"github_project_items_cache",
-	{
-		id: integer("id").notNull().default(1),
-		data: text("data").notNull(),
-		systemFrom: text("system_from").notNull(),
-		systemTo: text("system_to").notNull().default(FAR_FUTURE),
-	},
-	(table) => [
-		primaryKey(
-			{
-				columns: [table.id, table.systemTo],
 			},
 		),
 	],

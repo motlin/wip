@@ -410,7 +410,8 @@ function parseContainingBranch(output: string, defaultBranch?: string): string |
 	const branches = output
 		.split("\n")
 		.map((line) => line.trim())
-		.filter((branch) => branch && !excludedBranches.has(branch));
+		// "(HEAD detached at <sha>)" and "(no branch, rebasing <branch>)" name no branch.
+		.filter((branch) => branch && !branch.startsWith("(") && !excludedBranches.has(branch));
 	return branches.length === 1 ? branches[0] : undefined;
 }
 

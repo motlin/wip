@@ -1758,7 +1758,7 @@ describe("getChildren", () =>
 		expect(sorted(result)).toStrictEqual(sorted([childA, childB]));
 	});
 
-	it("records the local branch containing an intermediate child commit", async () =>
+	it("records the local branch containing an intermediate child commit, even with HEAD detached on it", async () =>
 	{
 		tempDir = createTestGitRepo("owner", "repo");
 		writeFileSync(join(tempDir, "file.txt"), "hello");
@@ -1805,6 +1805,14 @@ describe("getChildren", () =>
 		writeFileSync(join(tempDir, "second.txt"), "second");
 		execSync(
 			"git add . && git commit -m 'second stack commit'",
+			{
+				cwd: tempDir,
+				stdio: "ignore",
+			},
+		);
+		// git branch --contains lists "(HEAD detached at <sha>)" too: no branch, and no valid branch name.
+		execSync(
+			`git checkout --detach ${firstSha}`,
 			{
 				cwd: tempDir,
 				stdio: "ignore",

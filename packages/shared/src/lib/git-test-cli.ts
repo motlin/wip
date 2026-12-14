@@ -48,7 +48,7 @@ const COMMAND_NOT_FOUND_PATTERNS = [
 ];
 
 /** The command a shell said it could not find in this test output, or undefined. */
-export function missingCommandOf(output: string): string | undefined
+function missingCommandOf(output: string): string | undefined
 {
 	for (const pattern of COMMAND_NOT_FOUND_PATTERNS)
 	{
@@ -110,7 +110,7 @@ function backgroundCommand(
 }
 
 /** The cross-process lock file for a test worktree, shared by every wip process (CLI and server). */
-export function testWorktreeLockFile(worktree: string): string
+function testWorktreeLockFile(worktree: string): string
 {
 	return path.join(getCacheDir(), "locks", `test-worktree_${worktree.replaceAll(/[^\w.-]/g, "_")}.lock`);
 }

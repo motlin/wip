@@ -5,7 +5,6 @@ import
 	TransitionSchema,
 	STATE_MACHINE,
 	getTransitionsFrom,
-	getTransitionsTo,
 	applyTransition,
 	CATEGORY_ORDER,
 	CATEGORY_COLUMNS,
@@ -66,13 +65,6 @@ describe("STATE_MACHINE", () =>
 		const fromReadyToTest = getTransitionsFrom("ready_to_test");
 		expect(fromReadyToTest.length).toBeGreaterThan(0);
 		expect(fromReadyToTest.every((t) => t.from === "ready_to_test")).toBe(true);
-	});
-
-	it("getTransitionsTo returns correct results", () =>
-	{
-		const toSnoozed = getTransitionsTo("snoozed");
-		expect(toSnoozed.length).toBeGreaterThan(0);
-		expect(toSnoozed.every((t) => t.to === "snoozed")).toBe(true);
 	});
 
 	it("snoozed state has unsnooze transition", () =>

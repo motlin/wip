@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 
 import {getCommitFacts} from "./commit-facts.js";
-import {clearExpiredSnoozes, getAllSnoozed, getAllSnoozedForDisplay, initDb, resetDb, snoozeItem} from "./db.js";
+import {clearExpiredSnoozes, getAllSnoozedForDisplay, initDb, resetDb, snoozeItem} from "./db.js";
 import {heldShas, isOnHold, resolveSnoozedChildren} from "./snooze-identity.js";
 
 const PROJECT = "proj";
@@ -134,7 +134,7 @@ describe("resolveSnoozedChildren", () =>
 		const resolved = await resolveSnoozedChildren(dir, PROJECT, [child(feat)]);
 
 		expect(resolved.held).toStrictEqual(new Set());
-		expect(getAllSnoozed()).toStrictEqual([]);
+		expect(getAllSnoozedForDisplay()).toStrictEqual([]);
 	});
 
 	it("lists a row whose sha is gone as orphaned and does not delete it", async () =>

@@ -28,7 +28,7 @@ vi.mock("../services/traced-execa.js", async (importOriginal) =>
 	};
 });
 
-import {gitTestRun, testWorktreeLockFile, withTestWorktree} from "./git-test-cli.js";
+import {gitTestRun, withTestWorktree} from "./git-test-cli.js";
 
 function git(dir: string, command: string): string
 {
@@ -293,15 +293,29 @@ describe("withTestWorktree excludes other processes", () =>
 		);
 	});
 
+	/** The cross-process lock file a run in the test worktree holds: the only lock file in the test's cache dir while it runs. */
+	async function lockFileOfRun(): Promise<string>
+	{
+		return withTestWorktree(dir, git(dir, "rev-parse HEAD"), async () =>
+		{
+			const cache = path.join(scratch, "cache");
+			const locks = fs
+				.readdirSync(
+					cache,
+					{
+						recursive: true,
+						encoding: "utf8",
+					},
+				)
+				.filter((file) => file.endsWith(".lock"));
+			if (locks.length !== 1) throw new Error(`Expected one held lock file, found ${JSON.stringify(locks)}`);
+			return Promise.resolve(path.join(cache, locks[0]!));
+		});
+	}
+
 	it("waits while another live process holds the worktree's lock file, then runs and releases it", async () =>
 	{
-		const lockFile = testWorktreeLockFile(worktree);
-		fs.mkdirSync(
-			path.dirname(lockFile),
-			{
-				recursive: true,
-			},
-		);
+		const lockFile = await lockFileOfRun();
 		// Another wip process (the CLI, or the server) mid-run in the same worktree.
 		fs.writeFileSync(lockFile, String(process.ppid));
 		const events: string[] = [];
@@ -382,13 +396,7 @@ describe("withTestWorktree excludes other processes", () =>
 
 	it("stops waiting for the lock when the signal aborts", async () =>
 	{
-		const lockFile = testWorktreeLockFile(worktree);
-		fs.mkdirSync(
-			path.dirname(lockFile),
-			{
-				recursive: true,
-			},
-		);
+		const lockFile = await lockFileOfRun();
 		fs.writeFileSync(lockFile, String(process.ppid));
 		const controller = new AbortController();
 		let ran = false;

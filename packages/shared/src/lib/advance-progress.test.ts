@@ -100,8 +100,6 @@ describe("RunMemory", () =>
 		m.record(unit, "test", sig);
 		// After one fix attempt the failure is identical -> stuck.
 		expect(m.seen(unit, "test", sig)).toBe(true);
-		m.markStuck(unit);
-		expect(m.isStuck(unit)).toBe(true);
 	});
 
 	it("does not flag stuck when the signature changes (progress was made)", () =>
@@ -109,7 +107,6 @@ describe("RunMemory", () =>
 		const m = new RunMemory();
 		m.record(unit, "test", normalizeFailureSignature("FAIL first failure"));
 		expect(m.seen(unit, "test", normalizeFailureSignature("FAIL different failure"))).toBe(false);
-		expect(m.isStuck(unit)).toBe(false);
 	});
 
 	it("separates signatures by kind", () =>
@@ -119,16 +116,6 @@ describe("RunMemory", () =>
 		m.record(unit, "conflicts", sig);
 		expect(m.seen(unit, "conflicts", sig)).toBe(true);
 		expect(m.seen(unit, "test", sig)).toBe(false);
-	});
-
-	it("counts attempts per kind", () =>
-	{
-		const m = new RunMemory();
-		expect(m.attemptCount(unit, "fix")).toBe(0);
-		m.record(unit, "fix", "a");
-		m.record(unit, "fix", "b");
-		expect(m.attemptCount(unit, "fix")).toBe(2);
-		expect(m.attemptCount(unit, "test")).toBe(0);
 	});
 
 	it("scopes memory by project and change identity", () =>

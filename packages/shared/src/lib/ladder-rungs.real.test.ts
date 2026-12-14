@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import {afterEach, beforeEach, describe, expect, it} from "vite-plus/test";
 
-import {runDeleteMergedLocalRung, runPruneRung, runRebaseLeftoversRung, runReplayRung} from "./ladder-rungs.js";
+import {runLadder, runRebaseLeftoversRung, runReplayRung} from "./ladder-rungs.js";
 
 // The rungs run recipes from the user's global justfile, which CI machines do not have.
 const hasGlobalJustfile = (() =>
@@ -282,7 +282,7 @@ describe.skipIf(!hasGlobalJustfile)("runRebaseLeftoversRung with real repos", ()
 	});
 });
 
-describe.skipIf(!hasGlobalJustfile)("runPruneRung and runDeleteMergedLocalRung with real repos", () =>
+describe.skipIf(!hasGlobalJustfile)("runLadder's worktree-prune and delete-merged-local rungs with real repos", () =>
 {
 	let root: string;
 	let clone: string;
@@ -318,12 +318,18 @@ describe.skipIf(!hasGlobalJustfile)("runPruneRung and runDeleteMergedLocalRung w
 		);
 	});
 
-	const project = () => (
+	// Offline plans no fetch, and without backgroundRebase no replay or rebase-leftovers; a dirty tree
+	// also skips delete-merged-local, leaving worktree-prune alone.
+	const project = (dirty: boolean) => (
 	{
 		name: "clone",
 		path: clone,
 		upstreamRemote: "upstream",
 		upstreamBranch: "main",
+		dirty,
+		detached: false,
+		rebaseInProgress: false,
+		offline: true,
 	});
 
 	it("prunes worktree records whose directory is gone", async () =>
@@ -338,7 +344,7 @@ describe.skipIf(!hasGlobalJustfile)("runPruneRung and runDeleteMergedLocalRung w
 			},
 		);
 
-		const result = await runPruneRung(project());
+		const result = await runLadder(project(true));
 
 		expect(result).toEqual(
 			{
@@ -364,12 +370,17 @@ describe.skipIf(!hasGlobalJustfile)("runPruneRung and runDeleteMergedLocalRung w
 		const wt = path.join(root, "wt");
 		git(clone, "worktree", "add", "-q", wt, "in-worktree");
 
-		const result = await runDeleteMergedLocalRung(project());
+		const result = await runLadder(project(false));
 
 		expect(result).toEqual(
 			{
 				project: "clone",
 				rungs: [
+					{
+						rung: "worktree-prune",
+						status: "passed",
+						detail: "pruned worktrees",
+					},
 					{
 						rung: "delete-merged-local",
 						status: "passed",
@@ -389,7 +400,7 @@ describe.skipIf(!hasGlobalJustfile)("runPruneRung and runDeleteMergedLocalRung w
 	it("never touches remote branches", async () =>
 	{
 		const before = git(clone, "for-each-ref", "--format=%(refname)", "refs/remotes");
-		await runDeleteMergedLocalRung(project());
+		await runLadder(project(false));
 		expect(git(clone, "for-each-ref", "--format=%(refname)", "refs/remotes")).toBe(before);
 	});
 });

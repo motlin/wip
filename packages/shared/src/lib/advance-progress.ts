@@ -84,17 +84,10 @@ export function changeIdentity(parts: {patchId: string; branch: string; sha: str
 export class RunMemory
 {
 	private readonly signatures = new Map<string, Set<string>>();
-	private readonly attempts = new Map<string, number>();
-	private readonly stuck = new Set<string>();
 
 	private sigKey(unit: UnitRef, kind: AttemptKind): string
 	{
 		return `${unit.project}\0${unit.changeIdentity}\0${kind}`;
-	}
-
-	private unitKey(unit: UnitRef): string
-	{
-		return `${unit.project}\0${unit.changeIdentity}`;
 	}
 
 	seen(unit: UnitRef, kind: AttemptKind, signature: string): boolean
@@ -112,21 +105,5 @@ export class RunMemory
 			this.signatures.set(key, set);
 		}
 		set.add(signature);
-		this.attempts.set(key, (this.attempts.get(key) ?? 0) + 1);
-	}
-
-	attemptCount(unit: UnitRef, kind: AttemptKind): number
-	{
-		return this.attempts.get(this.sigKey(unit, kind)) ?? 0;
-	}
-
-	isStuck(unit: UnitRef): boolean
-	{
-		return this.stuck.has(this.unitKey(unit));
-	}
-
-	markStuck(unit: UnitRef): void
-	{
-		this.stuck.add(this.unitKey(unit));
 	}
 }

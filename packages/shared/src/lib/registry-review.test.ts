@@ -5,7 +5,6 @@ import * as path from "node:path";
 
 import {afterEach, beforeEach, describe, expect, it} from "vite-plus/test";
 
-import {discoverRegisteredProjects} from "./git.js";
 import type {ProjectRecord} from "./inventory.js";
 import {buildRegistryCandidates, checkInventory, detectTemplate, skipReason} from "./registry-review.js";
 
@@ -695,24 +694,5 @@ describe("registry candidates", () =>
 				},
 			},
 		]);
-	});
-});
-
-describe("project discovery", () =>
-{
-	it("never scans a <repo>-test-worktree as a project, even when registered", async () =>
-	{
-		const main = realRepo("kalshi");
-		git(main, "remote", "add", "upstream", "https://github.com/owner/kalshi.git");
-		git(main, "remote", "add", "origin", "https://github.com/owner/kalshi.git");
-		git(main, "update-ref", "refs/remotes/upstream/main", "HEAD");
-		const testWorktree = worktree(main, "kalshi-test-worktree");
-		const projects = await discoverRegisteredProjects(
-			{
-				projects: [record("kalshi", main), record("kalshi-test-worktree", testWorktree)],
-				errors: [],
-			},
-		);
-		expect(projects.map((project) => project.name)).toEqual(["kalshi"]);
 	});
 });

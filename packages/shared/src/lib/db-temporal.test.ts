@@ -16,7 +16,6 @@ import
 	setAdvanceConfig,
 	getAdvanceConfig,
 	setPriorityOverride,
-	clearPriorityOverride,
 	getPriorityOverride,
 	snoozeItem,
 	unsnoozeItem,
@@ -291,7 +290,6 @@ describe("same-millisecond writes to one key", () =>
 		setPriorityOverride("test-project", todo, "low");
 		setPriorityOverride("test-project", todo, "high");
 		setPriorityOverride("test-project", todo, "low");
-		clearPriorityOverride("test-project", todo);
 
 		expect(rowsOf("priority_overrides")).toStrictEqual([
 			{
@@ -304,10 +302,10 @@ describe("same-millisecond writes to one key", () =>
 			},
 			{
 				system_from: "2025-01-01 00:00:00.002",
-				system_to: "2025-01-01 00:00:00.003",
+				system_to: FAR_FUTURE,
 			},
 		]);
-		expect(getPriorityOverride("test-project", todo)).toBeUndefined();
+		expect(getPriorityOverride("test-project", todo)).toBe("low");
 	});
 
 	it("re-snoozes the same item without colliding on system_to", () =>

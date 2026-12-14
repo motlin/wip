@@ -6,7 +6,6 @@ import {execSync, execFileSync} from "node:child_process";
 
 import
 {
-	getRepoOwnerAndName,
 	isDirty,
 	isDetachedHead,
 	hasUpstreamRef,
@@ -94,64 +93,6 @@ function createTestGitRepo(owner: string, repo: string): string
 	);
 	return dir;
 }
-
-describe("getRepoOwnerAndName", () =>
-{
-	let tempDir: string | undefined;
-
-	afterEach(() =>
-	{
-		if (tempDir)
-		{
-			rmSync(
-				tempDir,
-				{
-					recursive: true,
-					force: true,
-				},
-			);
-			tempDir = undefined;
-		}
-	});
-
-	it("parses HTTPS remote URL", async () =>
-	{
-		tempDir = createTestGitRepo("myorg", "myrepo");
-		const result = await getRepoOwnerAndName(tempDir);
-		expect(result).toStrictEqual(
-			{
-				owner: "myorg",
-				name: "myrepo",
-			},
-		);
-	});
-
-	it("parses SSH remote URL", async () =>
-	{
-		tempDir = mkdtempSync(join(tmpdir(), "wip-test-"));
-		execSync(
-			"git init -b main",
-			{
-				cwd: tempDir,
-				stdio: "ignore",
-			},
-		);
-		execSync(
-			"git remote add origin git@github.com:myorg/myrepo.git",
-			{
-				cwd: tempDir,
-				stdio: "ignore",
-			},
-		);
-		const result = await getRepoOwnerAndName(tempDir);
-		expect(result).toStrictEqual(
-			{
-				owner: "myorg",
-				name: "myrepo",
-			},
-		);
-	});
-});
 
 describe("resolveRepositoryPolicy", () =>
 {

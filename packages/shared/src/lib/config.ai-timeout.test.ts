@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vite-plus/test";
 
-import {DEFAULT_AI_MAX_ATTEMPTS, DEFAULT_AI_RUNG_TIMEOUT_MS, getAiMaxAttempts, getAiRungTimeoutMs} from "./config.js";
+import {DEFAULT_AI_RUNG_TIMEOUT_MS, getAiMaxAttempts, getAiRungTimeoutMs} from "./config.js";
 
 describe("getAiRungTimeoutMs", () =>
 {
@@ -44,7 +44,6 @@ describe("getAiMaxAttempts", () =>
 {
 	it("defaults to 10, reads aiMaxAttempts, and ignores invalid values", () =>
 	{
-		expect(DEFAULT_AI_MAX_ATTEMPTS).toBe(10);
 		expect(getAiMaxAttempts({})).toBe(10);
 		expect(
 			getAiMaxAttempts(

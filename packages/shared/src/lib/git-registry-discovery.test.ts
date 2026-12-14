@@ -1,15 +1,16 @@
 import {execSync} from "node:child_process";
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
+import JSON5 from "json5";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
 
 import {sorted} from "../test/sorted.js";
 import {log} from "../services/logger-pino.js";
 import {writeConfig} from "./config.js";
-import {discoverAllProjects, discoverRegisteredProjects} from "./git.js";
-import {saveInventory, type ProjectRecord} from "./inventory.js";
+import {discoverAllProjects} from "./git.js";
+import {getInventoryPath, saveInventory, type ProjectRecord} from "./inventory.js";
 
 function createRepo(parent: string, name: string): string
 {
@@ -114,18 +115,15 @@ describe("registry-based discovery", () =>
 		);
 		writeFileSync(join(dir, ".envrc"), "export UPSTREAM_REMOTE=upstream\nexport UPSTREAM_BRANCH=main\n");
 
-		const projects = await discoverRegisteredProjects(
+		saveInventory([
 			{
-				projects: [
-					{
-						...record("custom", dir, "own"),
-						upstreamRemote: "other",
-						upstreamBranch: "trunk",
-					},
-				],
-				errors: [],
+				...record("custom", dir, "own"),
+				upstreamRemote: "other",
+				upstreamBranch: "trunk",
 			},
-		);
+		]);
+
+		const projects = await discoverAllProjects([projectsDir]);
 
 		expect(projects).toHaveLength(1);
 		expect(projects[0]).toMatchObject(
@@ -187,25 +185,55 @@ describe("registry-based discovery", () =>
 		const warn = vi.spyOn(log.general, "warn").mockImplementation(() => {});
 		const dir = createRepo(projectsDir, "good");
 
-		const projects = await discoverRegisteredProjects(
+		saveInventory([record("good", dir, "own")]);
+		const [good] = JSON5.parse<unknown[]>(readFileSync(getInventoryPath(), "utf-8"));
+		writeFileSync(
+			getInventoryPath(),
+			JSON5.stringify([
+				good,
+				{
+					name: "bad",
+				},
+			]),
+		);
+
+		const projects = await discoverAllProjects([projectsDir]);
+
+		expect(
 			{
-				projects: [record("good", dir, "own")],
-				errors: [
-					{
-						index: 3,
-						message: "bad record",
-					},
+				projects: projects.map((p) => p.name),
+				warned: warn.mock.calls,
+			},
+		).toStrictEqual(
+			{
+				projects: ["good"],
+				warned: [
+					[
+						{
+							index: 1,
+							message: expect.any(String),
+						},
+						"invalid project inventory record",
+					],
 				],
 			},
 		);
+	});
 
-		expect(projects.map((p) => p.name)).toEqual(["good"]);
-		expect(warn).toHaveBeenCalledWith(
+	it("never scans a <repo>-test-worktree as a project, even when registered", async () =>
+	{
+		const main = createRepo(projectsDir, "kalshi");
+		const testWorktree = join(projectsDir, "kalshi-test-worktree");
+		execSync(
+			`git worktree add -q --detach ${testWorktree}`,
 			{
-				index: 3,
-				message: "bad record",
+				cwd: main,
 			},
-			"invalid project inventory record",
 		);
+		saveInventory([record("kalshi", main, "own"), record("kalshi-test-worktree", testWorktree, "own")]);
+
+		const projects = await discoverAllProjects([projectsDir]);
+
+		expect(projects.map((p) => p.name)).toEqual(["kalshi"]);
 	});
 });

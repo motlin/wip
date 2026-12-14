@@ -29,7 +29,6 @@ import
 	getActiveSnoozedTodoKeys,
 	getActiveSnoozed,
 	clearExpiredSnoozes,
-	getAllSnoozed,
 	getAllSnoozedForDisplay,
 	cacheMiseEnv,
 	getCachedMiseEnv,
@@ -50,7 +49,6 @@ import
 	invalidateChildrenCache,
 	cacheTodos,
 	getCachedTodos,
-	invalidateTodosCache,
 	setCachedProjectList,
 	getCachedProjectList,
 	upsertTaskRecord,
@@ -377,24 +375,20 @@ describe("Merge status cache", () =>
 
 describe("Snoozed items", () =>
 {
-	it("round-trips through getAllSnoozed", () =>
+	it("round-trips through getAllSnoozedForDisplay, which omits temporal fields", () =>
 	{
 		snoozeItem("sha1", "project-a", "sha1abc", "Fix the thing", null);
-		const all = getAllSnoozed();
-		expect(all).toHaveLength(1);
-		expect(all[0]!.sha).toBe("sha1");
-		expect(all[0]!.project).toBe("project-a");
-		expect(all[0]!.shortSha).toBe("sha1abc");
-		expect(all[0]!.subject).toBe("Fix the thing");
-		expect(all[0]!.until).toBeNull();
-	});
-
-	it("getAllSnoozedForDisplay omits temporal fields", () =>
-	{
 		snoozeItem("sha2", "project-b", "sha2def", "Another fix", "2099-01-01");
-		const display = getAllSnoozedForDisplay();
-		expect(display).toHaveLength(1);
-		expect(display[0]!).toStrictEqual(
+		expect(getAllSnoozedForDisplay()).toStrictEqual([
+			{
+				sha: "sha1",
+				project: "project-a",
+				shortSha: "sha1abc",
+				subject: "Fix the thing",
+				until: null,
+				patchId: null,
+				orphaned: false,
+			},
 			{
 				sha: "sha2",
 				project: "project-b",
@@ -404,10 +398,7 @@ describe("Snoozed items", () =>
 				patchId: null,
 				orphaned: false,
 			},
-		);
-		// Verify no temporal fields
-		expect("systemFrom" in display[0]!).toBe(false);
-		expect("systemTo" in display[0]!).toBe(false);
+		]);
 	});
 });
 
@@ -435,7 +426,7 @@ describe("Snooze expiry on the same day", () =>
 				activeBefore,
 				activeAfter: getActiveSnoozed().map((row) => row.sha),
 				cleared: clearExpiredSnoozes(),
-				remaining: getAllSnoozed().map((row) => row.sha),
+				remaining: getAllSnoozedForDisplay().map((row) => row.sha),
 			},
 		).toStrictEqual(
 			{
@@ -1149,14 +1140,6 @@ describe("Todos cache", () =>
 		cacheTodos("test-project", sampleTodos);
 		expect(isCacheFresh("todos:test-project", 10 * 60 * 1000)).toBe(true);
 		expect(getCachedTodos("test-project")).toHaveLength(1);
-	});
-
-	it("invalidates cache", () =>
-	{
-		cacheTodos("test-project", sampleTodos);
-		invalidateTodosCache("test-project");
-		expect(getCachedTodos("test-project")).toBeNull();
-		expect(getCachedTodos("test-project")).toBeNull();
 	});
 });
 

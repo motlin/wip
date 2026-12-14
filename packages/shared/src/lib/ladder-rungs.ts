@@ -72,7 +72,7 @@ function errorResult(project: LadderRungProject, rung: LadderRungName, result: E
 	};
 }
 
-export async function runFetchRung(project: LadderRungProject): Promise<LadderResult>
+async function runFetchRung(project: LadderRungProject): Promise<LadderResult>
 {
 	const result = await runRecipe(project, ["fetch"]);
 	if (result.exitCode !== 0) return errorResult(project, "fetch", result);
@@ -278,7 +278,7 @@ export async function runRebaseLeftoversRung(project: LadderRungProject): Promis
 	};
 }
 
-export async function runPruneRung(project: LadderRungProject): Promise<LadderResult>
+async function runPruneRung(project: LadderRungProject): Promise<LadderResult>
 {
 	const result = await runRecipe(project, ["worktree-prune"]);
 	if (result.exitCode !== 0) return errorResult(project, "worktree-prune", result);
@@ -303,7 +303,7 @@ export async function runPruneRung(project: LadderRungProject): Promise<LadderRe
  * (force), does not skip the upstream-named branch (main) when it is not checked out, and runs a
  * network `fetch` first.
  */
-export async function runDeleteMergedLocalRung(project: LadderRungProject): Promise<LadderResult>
+async function runDeleteMergedLocalRung(project: LadderRungProject): Promise<LadderResult>
 {
 	const upstream = `remotes/${project.upstreamRemote}/${project.upstreamBranch}`;
 	const merged = await gitIn(

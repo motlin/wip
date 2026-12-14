@@ -4,9 +4,12 @@ import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
+import {asc} from "drizzle-orm";
+
 import {getCommitFacts} from "./commit-facts.js";
-import {getWorkItemHistory, initDb, loadWorkItems, resetDb} from "./db.js";
+import {getDb, initDb, loadWorkItems, resetDb} from "./db.js";
 import {landedPatchIds} from "./landing-detector.js";
+import {workItems} from "./schema.js";
 import
 {
 	reconcileLedger,
@@ -15,6 +18,21 @@ import
 	recordLandingOutcomes,
 	type WorkItem,
 } from "./work-ledger.js";
+
+/** Every ledger row ever written, oldest first: the state history of the tests' changes. */
+function historyOf()
+{
+	return getDb()
+		.select(
+			{
+				sha: workItems.sha,
+				state: workItems.state,
+			},
+		)
+		.from(workItems)
+		.orderBy(asc(workItems.systemFrom))
+		.all();
+}
 
 const T0 = "2026-10-01T00:00:00.000Z";
 const T1 = "2026-10-02T00:00:00.000Z";
@@ -347,7 +365,7 @@ describe("work_items ledger store", () =>
 				count: live.length,
 				firstSeen: live[0]?.firstSeen,
 				state: live[0]?.state,
-				history: getWorkItemHistory("proj", "p1").map((row) => [row.sha, row.state]),
+				history: historyOf().map((row) => [row.sha, row.state]),
 			},
 		).toStrictEqual(
 			{
@@ -377,11 +395,7 @@ describe("work_items ledger store", () =>
 		reconcileWorkItems("proj", []);
 		reconcileWorkItems("proj", [], ["p1"]);
 
-		expect(getWorkItemHistory("proj", "p1").map((row) => row.state)).toStrictEqual([
-			"approved",
-			"abandoned",
-			"landed",
-		]);
+		expect(historyOf().map((row) => row.state)).toStrictEqual(["approved", "abandoned", "landed"]);
 	});
 
 	it("keeps projects separate", () =>

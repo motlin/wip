@@ -219,7 +219,7 @@ export function getAiRungTimeoutMs(config: Record<string, ConfigValue> = readCon
 	return Number.isInteger(parsed) && parsed >= 1 ? parsed : DEFAULT_AI_RUNG_TIMEOUT_MS;
 }
 
-export const DEFAULT_AI_MAX_ATTEMPTS = 10;
+const DEFAULT_AI_MAX_ATTEMPTS = 10;
 
 /** Cap on AI test/fix attempts per branch, from config key `aiMaxAttempts`. Defaults to 10. */
 export function getAiMaxAttempts(config: Record<string, ConfigValue> = readConfig()): number
@@ -231,7 +231,7 @@ export function getAiMaxAttempts(config: Record<string, ConfigValue> = readConfi
 }
 
 /** Placeholder until real data says otherwise (lean plan open question 3). */
-export const DEFAULT_SPLIT_THRESHOLD_LINES = 400;
+const DEFAULT_SPLIT_THRESHOLD_LINES = 400;
 
 /** Lines changed above which a commit shows "consider splitting", from config key `flow.splitThresholdLines`. Defaults to 400. */
 export function getSplitThresholdLines(config: Record<string, ConfigValue> = readConfig()): number

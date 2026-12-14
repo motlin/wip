@@ -624,11 +624,6 @@ export function getTransitionsFrom(state: Category): StateTransition[]
 	return STATE_MACHINE.filter((t) => t.from === state);
 }
 
-export function getTransitionsTo(state: Category): StateTransition[]
-{
-	return STATE_MACHINE.filter((t) => t.to === state);
-}
-
 export function applyTransition(
 	from: Category,
 	transition: Transition,
@@ -1209,6 +1204,3 @@ export const TaskQueueJobSchema = z.object(
 	},
 );
 export type TaskQueueJob = z.infer<typeof TaskQueueJobSchema>;
-
-// Backward-compatible alias
-export const TestQueueJobSchema = TaskQueueJobSchema;

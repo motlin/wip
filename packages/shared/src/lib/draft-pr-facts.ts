@@ -12,7 +12,7 @@ import {detectRateLimitError, isGitHubRateLimited, markGitHubRateLimited} from "
  * map key. A mention inside an expression (`github.event.pull_request`, `'pull_request'`), a comment,
  * and `pull_request_target` (which runs the base branch's workflow, not the PR's code) don't count.
  */
-export function hasPullRequestTrigger(text: string): boolean
+function hasPullRequestTrigger(text: string): boolean
 {
 	return text
 		.split("\n")
@@ -21,7 +21,7 @@ export function hasPullRequestTrigger(text: string): boolean
 }
 
 /** Whether any `.github/workflows/*.yml|yaml` committed on `ref` runs on pull_request. */
-export async function readPullRequestWorkflows(dir: string, ref: string): Promise<boolean>
+async function readPullRequestWorkflows(dir: string, ref: string): Promise<boolean>
 {
 	const listing = await git(dir, "ls-tree", "--name-only", `${ref}:.github/workflows`);
 	const files = listing.split("\n").filter((name) => /\.ya?ml$/.test(name));

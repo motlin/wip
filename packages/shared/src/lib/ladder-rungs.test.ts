@@ -10,7 +10,7 @@ vi.mock("execa", () => (
 	execa: mockedExeca,
 }));
 
-import {runFetchRung, runReplayRung, type LadderRungProject} from "./ladder-rungs.js";
+import {runLadder, runReplayRung, type LadderRungProject, type LadderRunProject} from "./ladder-rungs.js";
 
 const project: LadderRungProject =
 {
@@ -18,6 +18,16 @@ const project: LadderRungProject =
 	path: "/tmp/does-not-exist-p",
 	upstreamRemote: "upstream",
 	upstreamBranch: "main",
+};
+
+// A dirty tree plans only fetch and worktree-prune, so runLadder reaches the fetch rung first.
+const dirtyProject: LadderRunProject =
+{
+	...project,
+	dirty: true,
+	detached: false,
+	rebaseInProgress: false,
+	offline: false,
 };
 
 function ok(stdout: string, exitCode = 0)
@@ -36,13 +46,12 @@ beforeEach(() =>
 	mockedExeca.mockReset();
 });
 
-describe("runFetchRung", () =>
+describe("runLadder's fetch rung", () =>
 {
 	it("runs the global fetch recipe in the project dir with upstream env", async () =>
 	{
 		mockedExeca.mockResolvedValue(ok(""));
-		const result = await runFetchRung(project);
-		expect(mockedExeca).toHaveBeenCalledTimes(1);
+		const result = await runLadder(dirtyProject);
 		const [cmd, args, options] = mockedExeca.mock.calls[0]!;
 		expect(
 			{
@@ -77,6 +86,11 @@ describe("runFetchRung", () =>
 						status: "passed",
 						detail: "fetched upstream",
 					},
+					{
+						rung: "worktree-prune",
+						status: "passed",
+						detail: "pruned worktrees",
+					},
 				],
 			},
 		);
@@ -90,7 +104,7 @@ describe("runFetchRung", () =>
 				stderr: "fatal: unable to access",
 			},
 		);
-		const result = await runFetchRung(project);
+		const result = await runLadder(dirtyProject);
 		expect(result).toEqual(
 			{
 				project: "p",

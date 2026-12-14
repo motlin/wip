@@ -980,12 +980,6 @@ export function getActiveSnoozed(): SnoozedItem[]
 		.all();
 }
 
-export function getAllSnoozed(): SnoozedItem[]
-{
-	const d = getDb();
-	return d.select().from(snoozed).where(eq(snoozed.systemTo, FAR_FUTURE)).all();
-}
-
 export function getAllSnoozedForDisplay()
 {
 	const d = getDb();
@@ -2182,22 +2176,6 @@ export function getPriorityOverride(project: string, item: PriorityItemRef): Pri
 		.get()?.priority;
 }
 
-export function getPriorityOverrides(project: string)
-{
-	return getDb()
-		.select(
-			{
-				project: priorityOverrides.project,
-				itemKind: priorityOverrides.itemKind,
-				itemKey: priorityOverrides.itemKey,
-				priority: priorityOverrides.priority,
-			},
-		)
-		.from(priorityOverrides)
-		.where(and(eq(priorityOverrides.project, project), eq(priorityOverrides.systemTo, FAR_FUTURE)))
-		.all();
-}
-
 export function setPriorityOverride(project: string, item: PriorityItemRef, priority: Priority): void
 {
 	temporalUpsert(
@@ -2214,19 +2192,6 @@ export function setPriorityOverride(project: string, item: PriorityItemRef, prio
 			},
 		},
 	);
-}
-
-export function clearPriorityOverride(project: string, item: PriorityItemRef): void
-{
-	getDb()
-		.update(priorityOverrides)
-		.set(
-			{
-				systemTo: now(),
-			},
-		)
-		.where(and(priorityOverrideWhere(project, item), eq(priorityOverrides.systemTo, FAR_FUTURE)))
-		.run();
 }
 
 // --- Auto-fixes awaiting review ---
@@ -2339,23 +2304,6 @@ export function loadWorkItems(project: string): WorkItem[]
 export function loadAllWorkItems(): WorkItem[]
 {
 	return getDb().select(workItemColumns).from(workItems).where(eq(workItems.systemTo, FAR_FUTURE)).all();
-}
-
-/** Every row ever written for one change, oldest first: its state history. */
-export function getWorkItemHistory(project: string, patchId: string)
-{
-	return getDb()
-		.select(
-			{
-				...workItemColumns,
-				systemFrom: workItems.systemFrom,
-				systemTo: workItems.systemTo,
-			},
-		)
-		.from(workItems)
-		.where(and(eq(workItems.project, project), eq(workItems.patchId, patchId)))
-		.orderBy(asc(workItems.systemFrom))
-		.all();
 }
 
 /** Every ledger row ever written, across projects, each change's rows oldest first: the /flow page's input. */
@@ -2657,18 +2605,4 @@ export function cacheTodos(project: string, todos: TodoItem[]): void
 		},
 	);
 	markCacheFresh(`todos:${project}`);
-}
-
-export function invalidateTodosCache(project: string): void
-{
-	const d = getDb();
-	const timestamp = now();
-	d.update(todosCache)
-		.set(
-			{
-				systemTo: timestamp,
-			},
-		)
-		.where(and(eq(todosCache.project, project), eq(todosCache.systemTo, FAR_FUTURE)))
-		.run();
 }

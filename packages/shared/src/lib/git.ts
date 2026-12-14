@@ -421,28 +421,6 @@ async function findContainingBranch(dir: string, sha: string, defaultBranch?: st
 	return parseContainingBranch(output, defaultBranch);
 }
 
-/**
- * Parse owner and repo name from a git remote URL.
- * Supports formats: git@host:owner/repo.git, https://host/owner/repo.git
- */
-export async function getRepoOwnerAndName(dir: string): Promise<
-{
-	owner: string;
-	name: string;
-}>
-{
-	const remoteUrl = await git(dir, "remote", "get-url", "origin");
-	const match = remoteUrl.match(/[:/]([^/]+)\/([^/]+?)(?:\.git)?$/);
-	if (!match?.[1] || !match[2])
-	{
-		throw new Error(`Could not parse owner/repo from remote URL: ${remoteUrl}`);
-	}
-	return {
-		owner: match[1],
-		name: match[2],
-	};
-}
-
 export async function fetchUpstreamRef(
 	dir: string,
 	upstreamRef: string,
@@ -1229,7 +1207,7 @@ async function discoverProjects(projectsDir: string): Promise<ProjectInfo[]>
 	return results.filter((p): p is ProjectInfo => p !== null);
 }
 
-export async function discoverRegisteredProjects(inventory: Inventory): Promise<ProjectInfo[]>
+async function discoverRegisteredProjects(inventory: Inventory): Promise<ProjectInfo[]>
 {
 	for (const error of inventory.errors)
 	{

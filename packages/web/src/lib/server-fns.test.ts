@@ -1125,9 +1125,9 @@ describe("getSnoozedList (underlying logic)", () =>
 
 describe("getTestQueue (underlying logic)", () =>
 {
-	it("returns enqueued jobs with correct TestQueueJobSchema fields", async () =>
+	it("returns enqueued jobs with correct TaskQueueJobSchema fields", async () =>
 	{
-		const {TestQueueJobSchema} = await import("@wip/shared");
+		const {TaskQueueJobSchema} = await import("@wip/shared");
 		const {enqueueTest, getAllTasks} = await import("./task-queue.js");
 
 		const dir = await createTestGitRepo();
@@ -1144,7 +1144,7 @@ describe("getTestQueue (underlying logic)", () =>
 		expect(["queued", "running"]).toContain(job.status);
 
 		const allJobs = getAllTasks();
-		const parsed = Array.from(allJobs.values()).map((j) => TestQueueJobSchema.parse(j));
+		const parsed = Array.from(allJobs.values()).map((j) => TaskQueueJobSchema.parse(j));
 		expect(parsed.length).toBeGreaterThanOrEqual(1);
 
 		const found = parsed.find((j) => j.id === job.id);

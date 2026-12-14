@@ -13,7 +13,7 @@ vi.mock("execa", () => (
 	execa: mockedExeca,
 }));
 
-import {gitTestResults, gitTestRun, missingCommandOf, parseGitTestResults} from "./git-test-cli.js";
+import {gitTestResults, gitTestRun, parseGitTestResults} from "./git-test-cli.js";
 
 const SHA_BAD = "03f5706aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const SHA_GOOD = "8cf6f2ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -37,24 +37,6 @@ function execaResult(exitCode: number, stdout = "", stderr = "")
 		command: "git",
 	};
 }
-
-describe("missingCommandOf", () =>
-{
-	it("reads the command name from sh, bash, zsh, dash, Oils and fish not-found messages", () =>
-	{
-		expect(
-			[
-				"sh: yarn: command not found",
-				"bash: line 1: pnpm: command not found",
-				"zsh: command not found: just",
-				"/bin/sh: 1: node: not found",
-				"[ -c flag ]:1: Command 'mise' not found (OILS-ERR-100)",
-				"fish: Unknown command: vp",
-				"FAIL src/a.test.ts\nexpected 1 to be 2",
-			].map(missingCommandOf),
-		).toStrictEqual(["yarn", "pnpm", "just", "node", "mise", "vp", undefined]);
-	});
-});
 
 describe("parseGitTestResults", () =>
 {
@@ -361,6 +343,43 @@ describe("gitTestRun", () =>
 				],
 			},
 		);
+	});
+
+	it("reads the missing command from sh, bash, zsh, dash, Oils and fish not-found messages", async () =>
+	{
+		fs.mkdirSync(worktree);
+		const messages = [
+			"sh: yarn: command not found",
+			"bash: line 1: pnpm: command not found",
+			"zsh: command not found: just",
+			"/bin/sh: 1: node: not found",
+			"[ -c flag ]:1: Command 'mise' not found (OILS-ERR-100)",
+			"fish: Unknown command: vp",
+			"FAIL src/a.test.ts\nexpected 1 to be 2",
+		];
+		const missing: (string | undefined)[] = [];
+		/* oxlint-disable no-await-in-loop -- each run reads the next message from the shared mock */
+		for (const message of messages)
+		{
+			mockedExeca
+				.mockResolvedValueOnce(execaResult(0, `${repo}/.git\n`))
+				.mockResolvedValueOnce(execaResult(127, "", message))
+				.mockResolvedValueOnce(execaResult(0));
+			missing.push(
+				(
+					await gitTestRun(
+						repo,
+						SHA_BAD,
+						{
+							logDir,
+						},
+					)
+				).missingCommand,
+			);
+			mockedExeca.mockReset();
+		}
+		/* oxlint-enable no-await-in-loop */
+		expect(missing).toStrictEqual(["yarn", "pnpm", "just", "node", "mise", "vp", undefined]);
 	});
 
 	it("treats exit 127 without a command-not-found message as an ordinary failure", async () =>

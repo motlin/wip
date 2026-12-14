@@ -1,3 +1,4 @@
+import {isTerminalWorkState, type Category} from "./schemas.js";
 import type {WorkItem} from "./work-ledger.js";
 
 /**
@@ -15,7 +16,7 @@ export interface FlowMetrics
 	/** Little's law: WIP / throughput (28-day rate), the expected lead time in days; null without throughput. */
 	littlesLawDays: number | null;
 	/** Live count per queue category of the items in WIP. */
-	stateCounts: Record<string, number>;
+	stateCounts: Partial<Record<Category, number>>;
 }
 
 const DAY_MS = 86_400_000;
@@ -33,7 +34,7 @@ function median(values: readonly number[]): number | null
 
 export function flowMetrics(items: readonly WorkItem[], nowMs: number): FlowMetrics
 {
-	const stateCounts: Record<string, number> = {};
+	const stateCounts: Partial<Record<Category, number>> = {};
 	let wip = 0;
 	let landed7 = 0;
 	const leadTimes28: number[] = [];
@@ -47,7 +48,7 @@ export function flowMetrics(items: readonly WorkItem[], nowMs: number): FlowMetr
 			if (age <= 7 * DAY_MS) landed7 += 1;
 			leadTimes28.push((landedMs - Date.parse(item.firstSeen)) / DAY_MS);
 		}
-		else if (item.state !== "landed" && item.state !== "abandoned")
+		else if (!isTerminalWorkState(item.state))
 		{
 			wip += 1;
 			stateCounts[item.state] = (stateCounts[item.state] ?? 0) + 1;

@@ -2,6 +2,7 @@ import {existingCommitShas, getCommitFacts} from "./commit-facts.js";
 import {loadWorkItems, writeWorkItems} from "./db.js";
 import {git} from "./git-exec.js";
 import {landedPatchIds, type LandingOutcome} from "./landing-detector.js";
+import {isTerminalWorkState, type Category, type WorkState} from "./schemas.js";
 
 /**
  * Work-item ledger (plan step 23): one item per change, keyed by patch-id so a rebase,
@@ -13,9 +14,6 @@ import {landedPatchIds, type LandingOutcome} from "./landing-detector.js";
  * or a rebase onto upstream that no landing outcome named) is landed too.
  */
 
-const TERMINAL_WORK_STATES = ["landed", "abandoned"] as const;
-type TerminalWorkState = (typeof TERMINAL_WORK_STATES)[number];
-
 export interface WorkItem
 {
 	patchId: string;
@@ -24,7 +22,7 @@ export interface WorkItem
 	subject: string;
 	firstSeen: string;
 	/** A queue category while the change is in WIP, or a terminal state. */
-	state: string;
+	state: WorkState;
 	stateSince: string;
 	landedAt: string | null;
 }
@@ -34,12 +32,8 @@ export interface ObservedWorkItem
 	patchId: string;
 	sha: string;
 	subject: string;
-	state: string;
-}
-
-function isTerminal(state: string): state is TerminalWorkState
-{
-	return TERMINAL_WORK_STATES.some((terminal) => terminal === state);
+	/** The change's queue category in the children set it was observed in. */
+	state: Category;
 }
 
 function sameItem(a: WorkItem, b: WorkItem): boolean
@@ -144,7 +138,7 @@ export function reconcileLedger(
 		{
 			if (item.state !== "landed") changes.push(landed(item, now));
 		}
-		else if (!isTerminal(item.state))
+		else if (!isTerminalWorkState(item.state))
 		{
 			changes.push(
 				{
@@ -223,7 +217,7 @@ export async function reconcileWorkItemsWithUpstream(
 {
 	const current = loadWorkItems(project);
 	const observedIds = new Set(observed.map((obs) => obs.patchId));
-	const departed = current.filter((item) => !observedIds.has(item.patchId) && !isTerminal(item.state));
+	const departed = current.filter((item) => !observedIds.has(item.patchId) && !isTerminalWorkState(item.state));
 	const landedIds = await upstreamLandedPatchIds(dir, project, departed, upstream);
 	const changes = reconcileLedger(current, observed, landedIds, new Date().toISOString());
 	writeWorkItems(project, changes);

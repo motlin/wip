@@ -1,4 +1,5 @@
 import {index, integer, primaryKey, sqliteTable, text} from "drizzle-orm/sqlite-core";
+import {WORK_STATES} from "./schemas.js";
 
 export const FAR_FUTURE = "9999-12-31 23:59:59";
 
@@ -542,7 +543,13 @@ export const workItems = sqliteTable(
 		sha: text("sha").notNull(),
 		subject: text("subject").notNull(),
 		firstSeen: text("first_seen").notNull(),
-		state: text("state").notNull(),
+		// Type-only enum: SQLite still accepts any string, and writes go through WorkItem.
+		state: text(
+			"state",
+			{
+				enum: WORK_STATES,
+			},
+		).notNull(),
 		stateSince: text("state_since").notNull(),
 		landedAt: text("landed_at"),
 		systemFrom: text("system_from").notNull(),

@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
-import {initDb, resetDb, writeWorkItems, type WorkItem} from "@wip/shared";
+import {initDb, resetDb, writeWorkItems, type WorkItem, type WorkState} from "@wip/shared";
 import {getFlowMetricsHandler} from "./server-fns.impl.js";
 
 const NOW = Date.parse("2026-10-28T12:00:00.000Z");
@@ -10,7 +10,7 @@ function daysAgo(days: number): string
 	return new Date(NOW - days * DAY_MS).toISOString();
 }
 
-function item(patchId: string, state: string, firstSeenDaysAgo: number, landedDaysAgo?: number): WorkItem
+function item(patchId: string, state: WorkState, firstSeenDaysAgo: number, landedDaysAgo?: number): WorkItem
 {
 	const landedAt = landedDaysAgo === undefined ? null : daysAgo(landedDaysAgo);
 	return {

@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vite-plus/test";
 import {flowHistory, type WorkItemHistoryRow} from "./flow-history.js";
+import type {WorkState} from "./schemas.js";
 
 const NOW = Date.parse("2026-10-28T12:00:00.000Z");
 const DAY_MS = 86_400_000;
@@ -12,7 +13,7 @@ function daysAgo(days: number): string
 function row(
 	project: string,
 	patchId: string,
-	state: string,
+	state: WorkState,
 	stateSinceDaysAgo: number,
 	firstSeenDaysAgo: number,
 	landedDaysAgo: number | null = null,

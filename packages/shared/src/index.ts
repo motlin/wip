@@ -204,6 +204,7 @@ export
 	type MergePrInput,
 	type LandFastForwardInput,
 	type PushUpstreamBranchInput,
+	type WorkState,
 } from "./lib/schemas.js";
 export {type MainPush, greenPrefix} from "./lib/main-push.js";
 export {type BackgroundPush, type PushGateDecision, GitHubActionsGate} from "./lib/gha-gate.js";

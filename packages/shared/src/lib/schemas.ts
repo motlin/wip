@@ -54,6 +54,19 @@ export type Category = (typeof CATEGORY_COLUMNS)[number][number];
 export const CATEGORY_ORDER: readonly Category[] = CATEGORY_COLUMNS.flat();
 export const CategorySchema = z.enum(CATEGORY_ORDER);
 
+// The work-item ledger's state: a queue category while the change is in WIP, or a terminal
+// state. work_items keeps every past row, so renaming or removing a category needs a
+// migration of work_items.state, or old rows would hold a value outside this type.
+const TERMINAL_WORK_STATES = ["landed", "abandoned"] as const;
+export type TerminalWorkState = (typeof TERMINAL_WORK_STATES)[number];
+export type WorkState = Category | TerminalWorkState;
+export const WORK_STATES: readonly [WorkState, ...WorkState[]] = [...TERMINAL_WORK_STATES, ...CATEGORY_ORDER];
+
+export function isTerminalWorkState(state: WorkState): state is TerminalWorkState
+{
+	return (TERMINAL_WORK_STATES as readonly WorkState[]).includes(state);
+}
+
 // Named transitions: verbs that move items between states
 export const TransitionSchema = z.enum([
 	"snooze",

@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
-import {initDb, resetDb, writeWorkItems, type WorkItem} from "@wip/shared";
+import {initDb, resetDb, writeWorkItems, type WorkItem, type WorkState} from "@wip/shared";
 import {getFlowHistoryHandler} from "./server-fns.impl.js";
 
 const START = Date.parse("2026-10-20T12:00:00.000Z");
@@ -10,7 +10,7 @@ function at(day: number): string
 	return new Date(START + day * DAY_MS).toISOString();
 }
 
-function item(patchId: string, state: string, stateSinceDay: number, landedDay: number | null = null): WorkItem
+function item(patchId: string, state: WorkState, stateSinceDay: number, landedDay: number | null = null): WorkItem
 {
 	return {
 		patchId,

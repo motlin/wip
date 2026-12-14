@@ -31,13 +31,13 @@ const history: FlowHistory =
 			project: "wip",
 			patchId: "p1",
 			subject: "Fix hydration",
-			state: "red",
+			state: "test_failed",
 			ageDays: 2,
 		},
 	],
 	timeInState: [
 		{
-			state: "red",
+			state: "test_failed",
 			spans: 1,
 			totalDays: 2,
 			medianDays: 2,
@@ -54,7 +54,7 @@ const metrics: FlowMetrics =
 	littlesLawDays: 1,
 	stateCounts:
 	{
-		red: 1,
+		test_failed: 1,
 	},
 };
 

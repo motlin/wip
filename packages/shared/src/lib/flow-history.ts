@@ -2,13 +2,15 @@
  * The /flow page's data (plan step 46), from the work-item ledger's state history. Pure and
  * client-safe: the rows are injected, every row ever written, each item's rows oldest first.
  */
+import {isTerminalWorkState, type Category, type WorkState} from "./schemas.js";
+
 export interface WorkItemHistoryRow
 {
 	project: string;
 	patchId: string;
 	subject: string;
 	firstSeen: string;
-	state: string;
+	state: WorkState;
 	stateSince: string;
 	landedAt: string | null;
 }
@@ -25,14 +27,14 @@ export interface AgingItem
 	project: string;
 	patchId: string;
 	subject: string;
-	state: string;
+	state: Category;
 	/** Days since the change first appeared. */
 	ageDays: number;
 }
 
 export interface StateTime
 {
-	state: string;
+	state: Category;
 	/** How many times an item has been in this state. */
 	spans: number;
 	totalDays: number;
@@ -50,7 +52,6 @@ export interface FlowHistory
 }
 
 const DAY_MS = 86_400_000;
-const TERMINAL = new Set(["landed", "abandoned"]);
 
 function utcDay(ms: number): string
 {
@@ -92,7 +93,7 @@ export function flowHistory(rows: readonly WorkItemHistoryRow[], nowMs: number, 
 	}
 
 	const aging: AgingItem[] = [];
-	const durations = new Map<string, number[]>();
+	const durations = new Map<Category, number[]>();
 	for (const history of byItem.values())
 	{
 		// Collapse consecutive rows in the same state (sha or subject changes) into one span.
@@ -101,7 +102,7 @@ export function flowHistory(rows: readonly WorkItemHistoryRow[], nowMs: number, 
 		if (!live) continue;
 		for (const [i, span] of spans.entries())
 		{
-			if (TERMINAL.has(span.state)) continue;
+			if (isTerminalWorkState(span.state)) continue;
 			const next = spans[i + 1];
 			const endMs = next ? Date.parse(next.stateSince) : nowMs;
 			const list = durations.get(span.state) ?? [];
@@ -113,7 +114,7 @@ export function flowHistory(rows: readonly WorkItemHistoryRow[], nowMs: number, 
 			const entry = dayIndex.get(utcDay(Date.parse(live.landedAt)));
 			if (entry) entry.landings += 1;
 		}
-		else if (!TERMINAL.has(live.state))
+		else if (!isTerminalWorkState(live.state))
 		{
 			aging.push(
 				{

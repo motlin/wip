@@ -53,7 +53,7 @@ export function isSkippable(message: string): boolean
 	return SKIPPABLE_PATTERNS.some((pattern) => message.includes(pattern));
 }
 
-export async function getPatchId(dir: string, sha: string): Promise<string>
+async function getPatchId(dir: string, sha: string): Promise<string>
 {
 	const formatPatch = await tracedExeca(
 		"git",
@@ -670,7 +670,7 @@ async function remoteOnlyCommits(
 }
 
 /** The fetch refspec that maps a GitHub remote's pull request heads to `refs/remotes/<remote>/pr/<n>`. */
-export function prRefspec(remote: string): string
+function prRefspec(remote: string): string
 {
 	return `+refs/pull/*/head:refs/remotes/${remote}/pr/*`;
 }
@@ -1188,7 +1188,7 @@ async function gatherProjectInfo(
 	} satisfies ProjectInfo;
 }
 
-export async function discoverProjects(projectsDir: string): Promise<ProjectInfo[]>
+async function discoverProjects(projectsDir: string): Promise<ProjectInfo[]>
 {
 	const entries = fs.readdirSync(
 		projectsDir,

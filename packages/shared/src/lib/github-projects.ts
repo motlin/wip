@@ -8,7 +8,7 @@ import {detectRateLimitError, isGitHubRateLimited, markGitHubRateLimited} from "
 
 export {LabelSchema as GitHubProjectItemLabelSchema, GitHubProjectItemSchema, type GitHubProjectItem};
 
-export const ProjectItemResultSchema = GitHubProjectItemSchema.pick(
+const ProjectItemResultSchema = GitHubProjectItemSchema.pick(
 	{
 		title: true,
 		status: true,
@@ -31,7 +31,7 @@ export const GitHubProjectSchema = z.object(
 		title: z.string().min(1),
 	},
 );
-export type GitHubProject = z.infer<typeof GitHubProjectSchema>;
+type GitHubProject = z.infer<typeof GitHubProjectSchema>;
 
 const FETCH_PROJECTS_QUERY = `
   query {
@@ -78,7 +78,7 @@ const FetchProjectsResponseSchema = z.object(
  * Requires the `read:project` OAuth scope.
  * Returns an empty array on auth/scope errors.
  */
-export async function fetchProjects(): Promise<GitHubProject[]>
+async function fetchProjects(): Promise<GitHubProject[]>
 {
 	try
 	{

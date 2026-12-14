@@ -1,12 +1,12 @@
 import {z} from "zod";
 
-export const ReviewStatusSchema = z.enum(["clean", "approved", "changes_requested", "commented", "no_pr"]);
+const ReviewStatusSchema = z.enum(["clean", "approved", "changes_requested", "commented", "no_pr"]);
 export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
 
-export const CheckStatusSchema = z.enum(["pending", "running", "passed", "failed", "none", "unknown"]);
+const CheckStatusSchema = z.enum(["pending", "running", "passed", "failed", "none", "unknown"]);
 export type CheckStatus = z.infer<typeof CheckStatusSchema>;
 
-export const TestStatusSchema = z.enum(["passed", "failed", "running", "unknown"]);
+const TestStatusSchema = z.enum(["passed", "failed", "running", "unknown"]);
 export type TestStatus = z.infer<typeof TestStatusSchema>;
 
 export const MergeStateStatusSchema = z.enum([
@@ -651,14 +651,14 @@ export const LabelSchema = z.object(
 		color: hexColorSchema,
 	},
 );
-export const RepositorySchema = z.object(
+const RepositorySchema = z.object(
 	{
 		name: z.string().min(1),
 		nameWithOwner: z.string().regex(/^[^/]+\/[^/]+$/),
 	},
 );
 
-export const ExternalCiBlockerSchema = z.object(
+const ExternalCiBlockerSchema = z.object(
 	{
 		repository: z.string().regex(/^[^/]+\/[^/]+$/),
 		repositoryUrl: z.url(),
@@ -702,7 +702,7 @@ export type ProjectInfo = z.infer<typeof ProjectInfoSchema>;
  * A commit only a remote-tracking branch holds (no local branch, no worktree) and no pull request
  * covers: effectively lost work, in its own state (`remote_only`), never ready.
  */
-export const RemoteOnlySchema = z.object(
+const RemoteOnlySchema = z.object(
 	{
 		remote: z.string(),
 		branch: branchSchema,
@@ -712,7 +712,7 @@ export const RemoteOnlySchema = z.object(
 );
 export type RemoteOnly = z.infer<typeof RemoteOnlySchema>;
 
-export const ChildCommitSchema = z.object(
+const ChildCommitSchema = z.object(
 	{
 		sha: shaSchema,
 		shortSha: shortShaSchema,
@@ -981,7 +981,7 @@ export const ActionLogEntrySchema = z.object(
 );
 export type ActionLogEntry = z.infer<typeof ActionLogEntrySchema>;
 
-export const ActionResultSchema = z.object(
+const ActionResultSchema = z.object(
 	{
 		ok: z.boolean(),
 		message: z.string(),
@@ -1000,21 +1000,7 @@ export const ActionResultSchema = z.object(
 );
 export type ActionResult = z.infer<typeof ActionResultSchema>;
 
-export const ProjectBoardItemSchema = z.object(
-	{
-		project: z.string(),
-		remote: z.string(),
-		url: z.url().optional(),
-		number: z.number().int().positive().optional(),
-		title: z.string(),
-		status: z.string(),
-		type: z.enum(["ISSUE", "PULL_REQUEST", "DRAFT_ISSUE"]),
-		labels: z.array(LabelSchema),
-	},
-);
-export type ProjectBoardItem = z.infer<typeof ProjectBoardItemSchema>;
-
-export const SnoozedChildSchema = z.object(
+const SnoozedChildSchema = z.object(
 	{
 		sha: shaSchema,
 		project: z.string(),
@@ -1097,7 +1083,6 @@ export const CancelTestInputSchema = z.object(
 		id: z.string(),
 	},
 );
-export type CancelTestInput = z.infer<typeof CancelTestInputSchema>;
 
 export const CreatePrInputSchema = z.object(
 	{
@@ -1122,7 +1107,6 @@ export const RefreshChildInputSchema = z.object(
 		sha: shaSchema,
 	},
 );
-export type RefreshChildInput = z.infer<typeof RefreshChildInputSchema>;
 
 export const AbortRebaseInputSchema = z.object(
 	{
@@ -1187,7 +1171,6 @@ export const RunClaudeCommandInputSchema = z.object(
 		command: z.string(),
 	},
 );
-export type RunClaudeCommandInput = z.infer<typeof RunClaudeCommandInputSchema>;
 
 export const TaskTypeSchema = z.enum(["test", "claude", "rebase", "push", "ladder"]);
 export type TaskType = z.infer<typeof TaskTypeSchema>;
@@ -1211,6 +1194,5 @@ export const TaskQueueJobSchema = z.object(
 );
 export type TaskQueueJob = z.infer<typeof TaskQueueJobSchema>;
 
-// Backward-compatible aliases
+// Backward-compatible alias
 export const TestQueueJobSchema = TaskQueueJobSchema;
-export type TestQueueJob = TaskQueueJob;

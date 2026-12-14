@@ -3,7 +3,7 @@ import {landableCount, type ReadyToLandState} from "./ready-to-land.js";
 import type {Category, GitChildResult, ProjectInfo, TodoItem} from "./schemas.js";
 
 /** Categories that stop the item: something failed and needs fixing before it can move on. */
-export const RED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
+const RED_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
 	"upstream_red",
 	"test_failed",
 	"checks_failed",

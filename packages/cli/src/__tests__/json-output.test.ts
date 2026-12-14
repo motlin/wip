@@ -72,8 +72,6 @@ vi.mock("@wip/shared", () => (
 	getDb: vi.fn<Shared["getDb"]>(),
 	snoozeItem: vi.fn<Shared["snoozeItem"]>(),
 	unsnoozeItem: vi.fn<Shared["unsnoozeItem"]>(),
-	getActiveSnoozed: vi.fn<Shared["getActiveSnoozed"]>(() => []),
-	getAllSnoozed: vi.fn<Shared["getAllSnoozed"]>(() => []),
 	clearExpiredSnoozes: vi.fn<Shared["clearExpiredSnoozes"]>(() => 0),
 	log:
 	{

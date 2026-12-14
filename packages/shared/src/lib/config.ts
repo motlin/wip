@@ -32,7 +32,7 @@ function getConfigPath(): string
 
 export type ConfigValue = string | string[];
 
-export const RepositoryPolicySchema = z.enum(["managed", "external", "ignored"]);
+const RepositoryPolicySchema = z.enum(["managed", "external", "ignored"]);
 export type RepositoryPolicy = z.infer<typeof RepositoryPolicySchema>;
 
 const MANAGED_REPOSITORY_PERMISSIONS = new Set(["ADMIN", "MAINTAIN", "WRITE"]);
@@ -103,7 +103,7 @@ export function unsetConfigValue(key: string): boolean
 	return true;
 }
 
-export function getProjectsDir(flagValue?: string): string
+function getProjectsDir(flagValue?: string): string
 {
 	if (flagValue) return flagValue;
 	const value = getConfigValue("projectsDir");
@@ -139,7 +139,7 @@ export function getWorkQueueClassCaps(
 	return caps;
 }
 
-export const DEFAULT_READY_BUFFER_SIZE = 3;
+const DEFAULT_READY_BUFFER_SIZE = 3;
 
 function positiveInt(value: ConfigValue | undefined): number | undefined
 {

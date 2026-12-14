@@ -7,7 +7,7 @@ import type {GitChildResult} from "./schemas.js";
  * over the scheduler SSE stream. Client-safe: no node builtins.
  */
 
-export const ReadyToLandItemSchema = z.object(
+const ReadyToLandItemSchema = z.object(
 	{
 		project: z.string(),
 		/** Patch-id (sha when unknown). */

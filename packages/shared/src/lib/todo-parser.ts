@@ -18,7 +18,7 @@ const TASK_PATTERN = /^- \[([ x!])\] (.+)$/;
  * Parse markdown task lists from a file.
  * Extracts `- [ ]`, `- [x]`, and `- [!]` checkbox items with any indented context lines below them.
  */
-export function parseTodoFile(filePath: string): TodoTask[]
+function parseTodoFile(filePath: string): TodoTask[]
 {
 	if (!fs.existsSync(filePath)) return [];
 
@@ -70,7 +70,7 @@ export function parseTodoContent(content: string, sourceFile: string): TodoTask[
 /**
  * Scan a project directory for todo/task markdown files and return all incomplete tasks.
  */
-export function findTodoTasks(projectDir: string): TodoTask[]
+function findTodoTasks(projectDir: string): TodoTask[]
 {
 	const tasks: TodoTask[] = [];
 

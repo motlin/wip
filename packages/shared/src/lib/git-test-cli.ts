@@ -62,7 +62,7 @@ export function missingCommandOf(output: string): string | undefined
  * The sibling `<repo>-test-worktree` that `just test-branch --worktree` (git-test.just) uses:
  * next to the main checkout, even when `dir` is itself a linked worktree.
  */
-export async function testWorktreePath(dir: string): Promise<string>
+async function testWorktreePath(dir: string): Promise<string>
 {
 	const result = await tracedExeca(
 		"git",
@@ -86,7 +86,7 @@ const BACKGROUND_NICE = 10;
  * the env vars test runners read (VITEST_MAX_WORKERS, with VITEST_MIN_WORKERS kept at or below it)
  * plus WIP_BACKGROUND_JOBS for any other runner a repo wires to it.
  */
-export function backgroundCommand(
+function backgroundCommand(
 	cmd: string,
 	args: readonly string[],
 	workers: number,

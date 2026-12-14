@@ -6,7 +6,7 @@ import {z} from "zod";
  * CLI only. Client-safe: no node builtins.
  */
 
-export const MainPushCommitSchema = z.object(
+const MainPushCommitSchema = z.object(
 	{
 		sha: z.string(),
 		subject: z.string(),
@@ -16,7 +16,7 @@ export const MainPushCommitSchema = z.object(
 );
 export type MainPushCommit = z.infer<typeof MainPushCommitSchema>;
 
-export const MainPushSchema = z.object(
+const MainPushSchema = z.object(
 	{
 		project: z.string(),
 		remote: z.string(),

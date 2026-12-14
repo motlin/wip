@@ -28,7 +28,7 @@ export type PushGateDecision =
 	  };
 
 /** Checks can take a few seconds to appear after a push; a repo without Actions never gets any. */
-export const CHECK_REGISTRATION_GRACE_MS = 60_000;
+const CHECK_REGISTRATION_GRACE_MS = 60_000;
 
 /** Pure decision: hold while the last background push has a queued check, or no checks yet within the grace window. */
 export function pushGateDecision(

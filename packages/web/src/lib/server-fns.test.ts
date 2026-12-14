@@ -5520,9 +5520,6 @@ describe("launchBackgroundEnqueue failure reporting (B32)", () =>
 	});
 });
 
-// Re-export harness utilities for use in future test files
-export {setupPolly, makeProject, createTestGitRepo};
-
 async function tick(): Promise<void>
 {
 	await new Promise((resolve) =>

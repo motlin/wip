@@ -23,10 +23,20 @@
 		"packages/shared/src/test/test-diagnostics.ts",
 	],
 	"ignorePatterns": ["**/dist/**", "**/.output/**", "**/node_modules/**", "packages/web/.storybook/**"],
+	// @wip/shared's index.ts is internal: cli and web are its only consumers, so a
+	// re-export no package imports is dead and the barrel exports only what they use.
+	"includeEntryExports": true,
 	"rules":
 	{
 		"unused-dependencies": "error",
 	},
+	// oclif instantiates each command class and calls run() by path from dist/commands.
+	"usedClassMembers": [
+		{
+			"extends": "Command",
+			"members": ["run"],
+		},
+	],
 	// Per-project: deps fallow can't see statically because they load via config
 	// or runtime strings rather than imports.
 	"ignoreDependencies": [
@@ -52,6 +62,16 @@
 	// Per-project: Handler Extraction Pattern (see CLAUDE.md) exports handlers so
 	// tests can import and call them directly, bypassing createServerFn.
 	"ignoreExports": [
+		// oclif loads each command module's default export by path from dist/commands.
+		{
+			"file": "packages/cli/src/commands/**/*.ts",
+			"exports": ["default"],
+		},
+		// TanStack Start's server entry; the framework imports its default export.
+		{
+			"file": "packages/web/src/server.ts",
+			"exports": ["default"],
+		},
 		{
 			"file": "packages/web/src/lib/server-fns.impl.ts",
 			"exports": ["*"],

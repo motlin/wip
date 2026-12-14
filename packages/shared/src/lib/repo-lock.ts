@@ -225,7 +225,7 @@ export async function acquireFileLock(file: string, options: FileLockOptions = {
 }
 
 /** Machine-wide build slots shared by every wip process (CLI advance, CLI ladder, the server). */
-export const DEFAULT_MACHINE_BUILD_CAP = 2;
+const DEFAULT_MACHINE_BUILD_CAP = 2;
 
 export interface MachineBuildLockOptions
 {

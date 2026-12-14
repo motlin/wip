@@ -13,8 +13,8 @@ import {landedPatchIds, type LandingOutcome} from "./landing-detector.js";
  * or a rebase onto upstream that no landing outcome named) is landed too.
  */
 
-export const TERMINAL_WORK_STATES = ["landed", "abandoned"] as const;
-export type TerminalWorkState = (typeof TERMINAL_WORK_STATES)[number];
+const TERMINAL_WORK_STATES = ["landed", "abandoned"] as const;
+type TerminalWorkState = (typeof TERMINAL_WORK_STATES)[number];
 
 export interface WorkItem
 {
@@ -64,7 +64,7 @@ function landed(item: WorkItem, now: string): WorkItem
 }
 
 /** Items to write after a landing outcome: everything named that is known and not yet landed. */
-export function applyLandings(current: readonly WorkItem[], landedIds: readonly string[], now: string): WorkItem[]
+function applyLandings(current: readonly WorkItem[], landedIds: readonly string[], now: string): WorkItem[]
 {
 	const ids = new Set(landedIds);
 	return current.filter((item) => ids.has(item.patchId) && item.state !== "landed").map((item) => landed(item, now));
@@ -179,7 +179,7 @@ const UPSTREAM_SCAN_LIMIT = 1000;
  * the cached patch-id batch, all under the subprocess gate. Departures whose sha no
  * longer exists cannot bound the range, so they are matched by their recorded patch-id.
  */
-export async function upstreamLandedPatchIds(
+async function upstreamLandedPatchIds(
 	dir: string,
 	project: string,
 	departed: readonly WorkItem[],

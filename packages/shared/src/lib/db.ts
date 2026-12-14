@@ -1022,20 +1022,7 @@ export function clearExpiredSnoozes(): number
 	return result.changes;
 }
 
-export function getSnoozeHistory(sha: string, project: string): SnoozedItem[]
-{
-	const d = getDb();
-	return d
-		.select()
-		.from(snoozed)
-		.where(and(eq(snoozed.sha, sha), eq(snoozed.project, project)))
-		.orderBy(desc(snoozed.systemFrom))
-		.all();
-}
-
 // Branch name functions
-
-export type BranchNameItem = typeof branchNames.$inferSelect;
 
 export function getBranchName(sha: string, project: string): string | undefined
 {

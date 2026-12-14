@@ -21,7 +21,16 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import {type CheckStatus, type GitChildResult, type ProjectInfo, type ReviewStatus, type TodoItem} from "./schemas.js";
+import
+{
+	type CheckStatus,
+	type GitChildResult,
+	GitChildResultSchema,
+	type ProjectInfo,
+	type ReviewStatus,
+	type TodoItem,
+	TodoItemSchema,
+} from "./schemas.js";
 import type {GitHubIssue} from "./github-issues.js";
 import type {Priority, PriorityItemRef} from "./priority.js";
 import type {WorkItem} from "./work-ledger.js";
@@ -124,9 +133,27 @@ const tableInfoRowSchema = z.object(
 		notnull: z.number(),
 	},
 );
-// Cached rows were serialized from already-typed values, so only the container shape is checked on read.
-const cachedChildrenSchema = z.custom<GitChildResult[]>((value) => Array.isArray(value));
-const cachedTodosSchema = z.custom<TodoItem[]>((value) => Array.isArray(value));
+const cachedChildrenSchema = z.array(GitChildResultSchema);
+const cachedTodosSchema = z.array(TodoItemSchema);
+
+/**
+ * A row cached under an older shape (or by a producer that broke its schema) reads as a cache miss,
+ * so the caller recomputes it; the warning names it, since a miss on every read means a refresh on every read.
+ */
+function parseCachedRow<T>(rowSchema: z.ZodType<T>, json: string, cache: string, project: string): T | null
+{
+	const parsed = rowSchema.safeParse(JSON.parse(json));
+	if (parsed.success) return parsed.data;
+	log.general.warn(
+		{
+			cache,
+			project,
+			issues: parsed.error.issues.slice(0, 3),
+		},
+		"Cached row does not match its schema; reading it as a miss",
+	);
+	return null;
+}
 const envRecordSchema = z.record(z.string(), z.string());
 const sqliteMasterRowSchema = z.object(
 	{
@@ -2496,8 +2523,7 @@ export function getCachedChildren(project: string): GitChildResult[] | null
 		.where(and(eq(childrenCache.project, project), eq(childrenCache.systemTo, FAR_FUTURE)))
 		.get();
 	if (!row) return null;
-	const parsed = cachedChildrenSchema.safeParse(JSON.parse(row.childrenJson));
-	return parsed.success ? parsed.data : null;
+	return parseCachedRow(cachedChildrenSchema, row.childrenJson, "children", project);
 }
 
 /**
@@ -2515,8 +2541,7 @@ export function getLastKnownChildren(project: string): GitChildResult[] | null
 		.limit(1)
 		.get();
 	if (!row) return null;
-	const parsed = cachedChildrenSchema.safeParse(JSON.parse(row.childrenJson));
-	return parsed.success ? parsed.data : null;
+	return parseCachedRow(cachedChildrenSchema, row.childrenJson, "children", project);
 }
 
 export function cacheChildren(project: string, children: GitChildResult[]): void
@@ -2620,8 +2645,7 @@ export function getCachedTodos(project: string): TodoItem[] | null
 		.where(and(eq(todosCache.project, project), eq(todosCache.systemTo, FAR_FUTURE)))
 		.get();
 	if (!row) return null;
-	const parsed = cachedTodosSchema.safeParse(JSON.parse(row.todosJson));
-	return parsed.success ? parsed.data : null;
+	return parseCachedRow(cachedTodosSchema, row.todosJson, "todos", project);
 }
 
 export function cacheTodos(project: string, todos: TodoItem[]): void

@@ -937,8 +937,8 @@ describe("Children cache", () =>
 			project: "test-project",
 			remote: "owner/repo",
 			originRemote: "owner/repo",
-			sha: "abc123",
-			shortSha: "abc",
+			sha: "abc1230000000000000000000000000000000000",
+			shortSha: "abc1230",
 			subject: "Fix bug",
 			date: "2024-01-01",
 			testStatus: "passed" as const,
@@ -958,9 +958,23 @@ describe("Children cache", () =>
 	it("caches and retrieves children", () =>
 	{
 		cacheChildren("test-project", sampleChildren);
-		const cached = getCachedChildren("test-project");
-		expect(cached).toHaveLength(1);
-		expect(cached![0]!.sha).toBe("abc123");
+		expect(getCachedChildren("test-project")).toEqual(sampleChildren);
+	});
+
+	it("reads a row cached under an older children shape as a cache miss", () =>
+	{
+		const {reviewStatus: _reviewStatus, ...staleChild} = sampleChildren[0]!;
+		const staleJson = JSON.stringify([
+			{
+				...staleChild,
+				review: "approved",
+			},
+		]);
+		getDb().run(
+			sql`INSERT INTO children_cache (project, children_json, system_from) VALUES ('test-project', ${staleJson}, '2025-01-01 00:00:00.000')`,
+		);
+		expect(getCachedChildren("test-project")).toBeNull();
+		expect(getLastKnownChildren("test-project")).toBeNull();
 	});
 
 	it("isCacheFresh tracks children freshness separately from data", () =>
@@ -1064,7 +1078,7 @@ describe("Children cache", () =>
 		const updated = [
 			{
 				...sampleChildren[0]!,
-				sha: "def456",
+				sha: "def4560000000000000000000000000000000000",
 			},
 		];
 		cacheChildren("test-project", updated);
@@ -1088,13 +1102,13 @@ describe("Children cache", () =>
 		const updated = [
 			{
 				...sampleChildren[0]!,
-				sha: "def456",
+				sha: "def4560000000000000000000000000000000000",
 			},
 		];
 		cacheChildren("test-project", updated);
 		const cached = getCachedChildren("test-project");
 		expect(cached).toHaveLength(1);
-		expect(cached![0]!.sha).toBe("def456");
+		expect(cached![0]!.sha).toBe("def4560000000000000000000000000000000000");
 	});
 });
 
@@ -1117,9 +1131,17 @@ describe("Todos cache", () =>
 	it("caches and retrieves todos", () =>
 	{
 		cacheTodos("test-project", sampleTodos);
-		const cached = getCachedTodos("test-project");
-		expect(cached).toHaveLength(1);
-		expect(cached![0]!.title).toBe("Fix the thing");
+		expect(getCachedTodos("test-project")).toEqual(sampleTodos);
+	});
+
+	it("reads a row cached under an older todos shape as a cache miss", () =>
+	{
+		const {sourceLabel: _sourceLabel, ...staleTodo} = sampleTodos[0]!;
+		const staleJson = JSON.stringify([staleTodo]);
+		getDb().run(
+			sql`INSERT INTO todos_cache (project, todos_json, system_from) VALUES ('test-project', ${staleJson}, '2025-01-01 00:00:00.000')`,
+		);
+		expect(getCachedTodos("test-project")).toBeNull();
 	});
 
 	it("isCacheFresh tracks todos freshness separately from data", () =>
@@ -1817,8 +1839,8 @@ describe("cacheChildren deduplication", () =>
 				project: "test-project",
 				remote: "owner/repo",
 				originRemote: "owner/repo",
-				sha: "abc123",
-				shortSha: "abc",
+				sha: "abc1230000000000000000000000000000000000",
+				shortSha: "abc1230",
 				subject: "Fix bug",
 				date: "2024-01-01",
 				testStatus: "passed" as const,
@@ -1855,8 +1877,8 @@ describe("cacheChildren deduplication", () =>
 				project: "test-project",
 				remote: "owner/repo",
 				originRemote: "owner/repo",
-				sha: "abc123",
-				shortSha: "abc",
+				sha: "abc1230000000000000000000000000000000000",
+				shortSha: "abc1230",
 				subject: "Fix bug",
 				date: "2024-01-01",
 				testStatus: "passed" as const,
@@ -1873,12 +1895,12 @@ describe("cacheChildren deduplication", () =>
 		cacheChildren("test-project", [
 			{
 				...children[0]!,
-				sha: "def456",
+				sha: "def4560000000000000000000000000000000000",
 			},
 		]);
 
 		const cached = getCachedChildren("test-project");
-		expect(cached![0]!.sha).toBe("def456");
+		expect(cached![0]!.sha).toBe("def4560000000000000000000000000000000000");
 
 		const allRows = getDb().all<
 		{

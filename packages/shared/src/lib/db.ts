@@ -671,26 +671,27 @@ function temporalUpsert<
 
 		if (existing && args.isUnchanged(existing)) return;
 
+		// Widened to SQLiteTable: drizzle's write types for a generic table resolve to the empty object type.
+		const table: SQLiteTable = args.table;
+
 		if (existing)
 		{
-			tx.update(args.table)
+			tx.update(table)
 				.set(
-					// eslint-disable-next-line typescript/no-unsafe-type-assertion -- drizzle's generic insert type cannot be inferred from a generic table
 					{
 						systemTo: timestamp,
-					} as Partial<InferInsertModel<TTable>>,
+					},
 				)
 				.where(activeWhere)
 				.run();
 		}
 
-		tx.insert(args.table)
+		tx.insert(table)
 			.values(
-				// eslint-disable-next-line typescript/no-unsafe-type-assertion -- drizzle's generic insert type cannot be inferred from a generic table
 				{
 					...args.newRow,
 					systemFrom: timestamp,
-				} as InferInsertModel<TTable>,
+				},
 			)
 			.run();
 	}, WRITE_TRANSACTION_CONFIG);

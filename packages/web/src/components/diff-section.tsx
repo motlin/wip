@@ -1,6 +1,5 @@
 import {useMemo} from "react";
-import {DiffView, DiffModeEnum} from "@git-diff-view/react";
-import {DiffFile} from "@git-diff-view/core";
+import {DiffFile, DiffView, DiffModeEnum} from "@git-diff-view/react";
 import "@git-diff-view/react/styles/diff-view.css";
 import type {FileDiff} from "../lib/server-fns.js";
 import {useInView} from "../lib/use-in-view.js";

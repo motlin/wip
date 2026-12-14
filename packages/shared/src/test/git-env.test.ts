@@ -61,9 +61,11 @@ describe("sanitizeGitEnv", () =>
 				GIT_CONFIG_GLOBAL: "/dev/null",
 				GIT_CONFIG_NOSYSTEM: "1",
 				GIT_TERMINAL_PROMPT: "0",
-				GIT_CONFIG_COUNT: "1",
+				GIT_CONFIG_COUNT: "2",
 				GIT_CONFIG_KEY_0: "core.fsmonitor",
 				GIT_CONFIG_VALUE_0: "false",
+				GIT_CONFIG_KEY_1: "maintenance.auto",
+				GIT_CONFIG_VALUE_1: "false",
 			},
 		);
 	});
@@ -132,7 +134,7 @@ describe("sanitizeGitEnv", () =>
 		expect(testIdentity).toBe("user.name Test User\nuser.email test@test.com\n");
 	});
 
-	it("starts no git fsmonitor daemon in a temp repo, even one whose own config turns fsmonitor on", () =>
+	it("starts no git fsmonitor daemon or background maintenance in a temp repo, even one whose own config turns both on", () =>
 	{
 		const repo = realpathSync(makeTempDir());
 		const env =
@@ -147,14 +149,50 @@ describe("sanitizeGitEnv", () =>
 				env,
 			},
 		);
+		const repoConfig: [string, string][] = [
+			["core.fsmonitor", "true"],
+			["maintenance.auto", "true"],
+			["user.name", "Test"],
+			["user.email", "test@test.com"],
+		];
+		for (const [key, value] of repoConfig)
+		{
+			execFileSync(
+				"git",
+				["config", key, value],
+				{
+					cwd: repo,
+					env,
+				},
+			);
+		}
+		// A commit runs `git maintenance run --auto --detach` unless maintenance.auto is off; the detached
+		// process can still be rewriting .git while a test copies or deletes the repo.
+		const trace = join(makeTempDir(), "trace2.json");
 		execFileSync(
 			"git",
-			["config", "core.fsmonitor", "true"],
+			["commit", "-q", "--allow-empty", "-m", "empty"],
 			{
 				cwd: repo,
-				env,
+				env:
+				{
+					...env,
+					GIT_TRACE2_EVENT: trace,
+				},
 			},
 		);
+		const spawnedGitCommands = readFileSync(trace, "utf8")
+			.split("\n")
+			.filter((line) => line !== "")
+			.map((line): unknown => JSON.parse(line))
+			.flatMap((event) =>
+			{
+				if (typeof event === "object" && event !== null && "argv" in event && Array.isArray(event.argv))
+				{
+					return [event.argv.slice(1, 3).join(" ")];
+				}
+				return [];
+			});
 		execFileSync(
 			"git",
 			["status", "--porcelain"],
@@ -184,6 +222,16 @@ describe("sanitizeGitEnv", () =>
 						encoding: "utf8",
 					},
 				).trim(),
+				effectiveMaintenanceAuto: execFileSync(
+					"git",
+					["config", "maintenance.auto"],
+					{
+						cwd: repo,
+						env,
+						encoding: "utf8",
+					},
+				).trim(),
+				spawnedGitCommands,
 				daemonSocket: existsSync(join(repo, ".git", "fsmonitor--daemon.ipc")),
 				daemonStatus:
 				{
@@ -194,6 +242,8 @@ describe("sanitizeGitEnv", () =>
 		).toStrictEqual(
 			{
 				effectiveFsmonitor: "false",
+				effectiveMaintenanceAuto: "false",
+				spawnedGitCommands: ["commit -q"],
 				daemonSocket: false,
 				daemonStatus:
 				{
@@ -227,9 +277,11 @@ describe("test worker environment", () =>
 				GIT_CONFIG_GLOBAL: "/dev/null",
 				GIT_CONFIG_NOSYSTEM: "1",
 				GIT_TERMINAL_PROMPT: "0",
-				GIT_CONFIG_COUNT: "1",
+				GIT_CONFIG_COUNT: "2",
 				GIT_CONFIG_KEY_0: "core.fsmonitor",
 				GIT_CONFIG_VALUE_0: "false",
+				GIT_CONFIG_KEY_1: "maintenance.auto",
+				GIT_CONFIG_VALUE_1: "false",
 			},
 		);
 	});

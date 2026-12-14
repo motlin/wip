@@ -69,10 +69,13 @@ function createRoot()
 		GIT_CONFIG_GLOBAL: path.join(dirs.home, ".gitconfig"),
 		GIT_TERMINAL_PROMPT: "0",
 		// Command-scope config outranks every config file: no repo here (nor a git the server spawns) starts a
-		// git fsmonitor--daemon, whose FSEvents stream outlives the deleted world and exhausts macOS FSEvents.
-		GIT_CONFIG_COUNT: "1",
+		// git fsmonitor--daemon, whose FSEvents stream outlives the deleted world and exhausts macOS FSEvents,
+		// nor a detached `git maintenance run --auto` that is still rewriting .git as the world is deleted.
+		GIT_CONFIG_COUNT: "2",
 		GIT_CONFIG_KEY_0: "core.fsmonitor",
 		GIT_CONFIG_VALUE_0: "false",
+		GIT_CONFIG_KEY_1: "maintenance.auto",
+		GIT_CONFIG_VALUE_1: "false",
 		GH_CONFIG_DIR: path.join(dirs.config, "gh"),
 		WIP_E2E_GH_LOG: ghLog,
 		// The fake herdr the harness starts listens here; the server's AI rungs launch their agents through it.

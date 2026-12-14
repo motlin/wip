@@ -7,7 +7,13 @@ import {afterAll, beforeAll, describe, expect, it} from "vite-plus/test";
 
 import {createWorld, fsmonitorDaemonSockets} from "./landing-world.mjs";
 
-const SUITE_FSMONITOR_KEYS = ["GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"];
+const SUITE_GIT_CONFIG_KEYS = [
+	"GIT_CONFIG_COUNT",
+	"GIT_CONFIG_KEY_0",
+	"GIT_CONFIG_VALUE_0",
+	"GIT_CONFIG_KEY_1",
+	"GIT_CONFIG_VALUE_1",
+];
 
 describe("landing world", () =>
 {
@@ -20,7 +26,7 @@ describe("landing world", () =>
 		// The harness runs under plain node, not the test setup that already pins core.fsmonitor=false,
 		// so the world is built without that guard.
 		const savedEnv = {};
-		for (const key of SUITE_FSMONITOR_KEYS)
+		for (const key of SUITE_GIT_CONFIG_KEYS)
 		{
 			savedEnv[key] = process.env[key];
 			delete process.env[key];
@@ -31,7 +37,7 @@ describe("landing world", () =>
 		}
 		finally
 		{
-			for (const key of SUITE_FSMONITOR_KEYS)
+			for (const key of SUITE_GIT_CONFIG_KEYS)
 			{
 				if (savedEnv[key] === undefined) delete process.env[key];
 				else process.env[key] = savedEnv[key];

@@ -21,7 +21,7 @@ export default class ConfigGet extends Command
 
 	static override description = "Get a config value";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> config get projectsDir",

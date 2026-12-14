@@ -165,7 +165,7 @@ export default class Report extends Command
 
 	static override description = "Show a holistic WIP report grouped by action needed";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> report",

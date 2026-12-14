@@ -30,7 +30,7 @@ export default class Children extends Command
 
 	static override description = "List child commits across all projects with test status";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> children",

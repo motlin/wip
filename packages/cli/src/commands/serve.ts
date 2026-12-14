@@ -15,7 +15,7 @@ export default class Serve extends Command
 {
 	static override description = "Serve the production build of the WIP dashboard web UI";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> serve",

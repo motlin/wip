@@ -43,7 +43,7 @@ export default class Ladder extends Command
 	static override description =
 		"Bring repos' branches up to date safely: fetch upstream, fast-forward and rebase local branches, delete merged branches, and prune stale worktrees. Stops at conflicts it can't resolve; never pushes.";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> ladder liftwizard",

@@ -32,7 +32,7 @@ export default class Advance extends Command
 	static override description =
 		"Advance WIP across projects: rebase every branch, resolve conflicts, test, fix, looping while progressing";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> advance --dry-run",

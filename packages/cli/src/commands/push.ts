@@ -43,7 +43,7 @@ export default class Push extends Command
 
 	static override description = "Push green children: create branches, push, and optionally create PRs";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> push",

@@ -39,7 +39,7 @@ export default class InventoryImport extends Command
 {
 	static override description = "Import template projects.yaml files into the wip project registry";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> inventory import --dry-run",

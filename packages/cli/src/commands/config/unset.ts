@@ -23,7 +23,7 @@ export default class ConfigUnset extends Command
 
 	static override description = "Remove a config value";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> config unset projectsDir",

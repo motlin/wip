@@ -48,7 +48,7 @@ export default class InventoryPriorities extends Command
 {
 	static override description = "Propose registry priorities from the GTD asap ladder; write only confirmed ones";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> inventory priorities --bucket <asap-bucket-uuid>",

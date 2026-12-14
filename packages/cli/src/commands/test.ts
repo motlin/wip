@@ -75,7 +75,7 @@ export default class Test extends Command
 
 	static override description = "Run git test on all children across clean projects";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> test",

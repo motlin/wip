@@ -29,7 +29,7 @@ export default class ConfigSet extends Command
 
 	static override description = "Set a config value";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> config set projectsDir ~/projects",

@@ -26,7 +26,7 @@ export default class AdvancePlanCommand extends Command
 	static override description =
 		"Compute the advance plan (DAG-deduped units + per-repo concurrency) for the skill/engine to drive";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> advance plan --json",

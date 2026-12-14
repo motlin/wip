@@ -21,7 +21,7 @@ export default class AdvanceAdmitCommand extends Command
 {
 	static override description = "Report whether machine load/memory allow spawning more advance workers";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = ["<%= config.bin %> advance admit --json"];
 

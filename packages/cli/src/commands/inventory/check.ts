@@ -12,7 +12,7 @@ export default class InventoryCheck extends Command
 {
 	static override description = "Compare the wip project registry with the git repos on disk";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = ["<%= config.bin %> inventory check", "<%= config.bin %> inventory check --json"];
 

@@ -32,7 +32,7 @@ export default class Results extends Command
 
 	static override description = "Show test results for children across projects";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> results",

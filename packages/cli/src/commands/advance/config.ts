@@ -38,7 +38,7 @@ export default class AdvanceConfigCommand extends Command
 
 	static override description = "Get or set per-repo advance concurrency";
 
-	static enableJsonFlag = true;
+	static override enableJsonFlag = true;
 
 	static override examples = [
 		"<%= config.bin %> advance config",

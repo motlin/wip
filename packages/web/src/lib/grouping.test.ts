@@ -4,6 +4,7 @@ import type {ReadyToLandItem, ReadyToLandState} from "@wip/shared/ready-to-land.
 
 import {buildGrouped, emptyGrouped} from "./grouping.js";
 import {makeChild} from "./test-factories.js";
+import {buildWorkItems} from "./use-work-items.js";
 
 const project: ProjectInfo =
 {
@@ -375,5 +376,58 @@ describe("buildGrouped", () =>
 				},
 			},
 		]);
+	});
+
+	it("lists a commit that a nested project shares with its repo owner once, and lands it by the owner's buffer row", () =>
+	{
+		// The buffer advances a repo under its owner only, but the nested project's children come first.
+		const owner: ProjectInfo =
+		{
+			...project,
+			gitTopLevel: "/tmp/test",
+		};
+		const nested: ProjectInfo =
+		{
+			...project,
+			name: "docs",
+			dir: "/tmp/test/docs",
+			gitTopLevel: "/tmp/test",
+		};
+		const nestedCopy = makeChild(
+			{
+				project: "docs",
+				sha: sha("1"),
+				branch: "feature",
+			},
+		);
+		const ownerCopy = makeChild(
+			{
+				sha: sha("1"),
+				branch: "feature",
+			},
+		);
+		const state: ReadyToLandState =
+		{
+			slots: 3,
+			ready: [row(sha("1"), sha("1"))],
+			awaitingChecks: [],
+			checksFailed: [],
+			inFlight: [],
+			next: [],
+			stoppedProjects: [],
+		};
+		const projects = [nested, owner];
+
+		expect(
+			buildGrouped(buildWorkItems([[nestedCopy], [ownerCopy]], [[], []], [], [], projects), projects, state),
+		).toStrictEqual(
+			{
+				...emptyGrouped(),
+				ready_to_push:
+				{
+					gitChildren: [nestedCopy],
+				},
+			},
+		);
 	});
 });

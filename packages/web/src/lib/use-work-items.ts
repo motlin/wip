@@ -59,7 +59,14 @@ export function useWorkItems(projects: ProjectInfo[]): WorkItems &
 	);
 }
 
-function buildWorkItems(
+/**
+ * Merges the projects' children, issues, project items and todos into one list each. Projects on one
+ * git repo (a nested project and its owner) list the same commits: each sha is kept once, under the
+ * first project that lists it, so the queue and kanban show one card per commit. That card may sit
+ * under a project the ready buffer does not advance; readyIndex and commitLookup find its buffer row
+ * by the bare sha under the owner.
+ */
+export function buildWorkItems(
 	childrenData: ProjectChildrenResult[],
 	todosData: TodoItem[][],
 	rawIssues: GitHubIssue[],

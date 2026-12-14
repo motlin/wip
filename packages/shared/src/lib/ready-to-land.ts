@@ -175,12 +175,13 @@ export function readyRowView(
 }
 
 /**
- * Finds a row's commit among the cached children. The children list each sha once across projects,
- * so a commit shared by two projects on the same repo sits under only one of them: a row whose own
- * project lacks it falls back to the same sha elsewhere, for its subject, PR and checks. A rebase
- * (Open PR on a behind row) changes the sha but not the change, and the buffer's state and the
- * children reach the page separately: a row whose sha the children lack yet finds its change by the
- * patch-id it is keyed by, so it keeps its subject and PR until both caught up.
+ * Finds a row's commit among the cached children. The children list each sha once across projects
+ * (buildWorkItems in packages/web/src/lib/use-work-items.ts), so a commit shared by two projects on
+ * the same repo sits under only one of them, not always the repo owner the buffer lists it under: a
+ * row whose own project lacks it falls back to the same sha elsewhere, for its subject, PR and
+ * checks. A rebase (Open PR on a behind row) changes the sha but not the change, and the buffer's
+ * state and the children reach the page separately: a row whose sha the children lack yet finds its
+ * change by the patch-id it is keyed by, so it keeps its subject and PR until both caught up.
  */
 export function commitLookup(
 	commits: readonly GitChildResult[],
@@ -206,11 +207,14 @@ export interface ReadyEntry
 
 /**
  * Finds a child's buffer row, the only gate on ready (inFlight and next rows are not listed): by
- * project and sha, by the same sha under another project (the children list a sha once across
- * projects on one repo), or by the patch-id a row is keyed by (its branch moved to a new sha with the
- * same change). A child on one of the row's other branches (the same change at another sha) is not
- * that row: the row's own card stands for it, so one row never shows as two cards. Finds nothing
- * while the buffer reports no state.
+ * project and sha, by the same sha under another project, or by the patch-id a row is keyed by (its
+ * branch moved to a new sha with the same change). A child on one of the row's other branches (the
+ * same change at another sha) is not that row: the row's own card stands for it, so one row never
+ * shows as two cards. Finds nothing while the buffer reports no state.
+ * The bare-sha fallback must stay cross-project: the buffer lists a repo's commits under its owner
+ * only (sharedRepoOwners), while the children keep a sha shared by projects on one repo once, under
+ * whichever project lists it first (buildWorkItems in packages/web/src/lib/use-work-items.ts), so a
+ * same-project match would drop the land control of a ready commit kept under a nested project.
  */
 export function readyIndex(
 	state: ReadyToLandState | null | undefined,

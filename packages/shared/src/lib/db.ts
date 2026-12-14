@@ -194,9 +194,15 @@ export function getDb(): BetterSQLite3Database<typeof schema>
 		throw new Error("getDb() called under vitest without initDb(); refusing to open the default wip.db");
 	}
 	const dbPath = customDbPath ?? resolveDbPath();
-	const sqlite = new DatabaseConstructor(dbPath);
+	// The busy timeout is set on open, before the first statement: switching to WAL and the
+	// migrations below then wait out another process's lock instead of failing at once.
+	const sqlite = new DatabaseConstructor(
+		dbPath,
+		{
+			timeout: DB_BUSY_TIMEOUT_MS,
+		},
+	);
 	sqlite.pragma("journal_mode = WAL");
-	sqlite.pragma(`busy_timeout = ${DB_BUSY_TIMEOUT_MS}`);
 
 	// Migrate from old schema if needed
 	const snoozedCols = tableInfo(sqlite, "snoozed");

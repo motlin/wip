@@ -414,7 +414,7 @@ describe("QueueCards Ready to Land column header", () =>
 		]);
 	});
 
-	it("shows no Ready to Land column before the buffer state has loaded, or when the buffer is off", () =>
+	it("shows no Ready to Land column before the buffer state has loaded or when the buffer is off, and only the failure when background work failed to start", () =>
 	{
 		const land = landContext([], {});
 		render(
@@ -439,15 +439,39 @@ describe("QueueCards Ready to Land column header", () =>
 				}}
 			/>,
 		);
+		const off = sections();
+		cleanup();
+		render(
+			<PinnedQueue
+				grouped={emptyGrouped()}
+				land={
+				{
+					...land,
+					state:
+					{
+						slots: 0,
+						ready: [],
+						inFlight: [],
+						next: [],
+						stoppedProjects: [],
+						backgroundFailure: "EACCES: permission denied",
+					},
+				}}
+			/>,
+		);
 		expect(
 			{
 				loading,
-				off: sections(),
+				off,
+				failed: sections(),
 			},
 		).toStrictEqual(
 			{
 				loading: [],
 				off: [],
+				failed: [
+					`${READY}0Background work failed to start: EACCES: permission denied. No refreshes or ready buffer until wip restarts.`,
+				],
 			},
 		);
 	});

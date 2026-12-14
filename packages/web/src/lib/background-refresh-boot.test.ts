@@ -56,87 +56,74 @@ vi.mock("@wip/shared/services/logger-pino.js", () => (
 	},
 }));
 
-const {BOOTSTRAP_RETRY_MS, ensureBackgroundRefresh} = await import("./background-refresh.js");
+const {ensureBackgroundRefresh} = await import("./background-refresh.js");
+const {backgroundFailureState} = await import("./ready-buffer-instance.js");
+const {readyBufferEmitter} = await import("./ready-buffer-events.js");
 
 describe("ensureBackgroundRefresh", () =>
 {
-	it("retries a failed bootstrap on a timer, so a transient failure at boot doesn't leave wip with no background work", async () =>
+	it("leaves a failed bootstrap failed, logged once and named in the Ready to Land state, with no retry timer", async () =>
 	{
 		vi.useFakeTimers();
+		const emitted: unknown[] = [];
+		const onState = (state: unknown) =>
+		{
+			emitted.push(state);
+		};
+		readyBufferEmitter.on("state", onState);
 		try
 		{
-			startGitWatcher.mockRejectedValueOnce(new Error("EMFILE")).mockResolvedValue(undefined);
+			startReadyBuffer.mockRejectedValueOnce(new Error("EACCES: permission denied, open 'ready-buffer.lock'"));
 
 			ensureBackgroundRefresh();
 			await vi.advanceTimersByTimeAsync(0);
+			const failed =
+			{
+				slots: 0,
+				ready: [],
+				inFlight: [],
+				next: [],
+				stoppedProjects: [],
+				backgroundFailure: "EACCES: permission denied, open 'ready-buffer.lock'",
+			};
+			expect(
+				{
+					timers: vi.getTimerCount(),
+					emitted,
+					state: backgroundFailureState(),
+				},
+			).toStrictEqual(
+				{
+					timers: 0,
+					emitted: [failed],
+					state: failed,
+				},
+			);
+
+			// Later calls and time start nothing again.
+			ensureBackgroundRefresh();
+			await vi.advanceTimersByTimeAsync(10 * 60_000);
 			expect(
 				{
 					watcherCalls: startGitWatcher.mock.calls.length,
 					readyBufferCalls: startReadyBuffer.mock.calls.length,
+					sweeps: startPeriodicSweep.mock.calls.length,
+					projectListeners: onProjects.mock.calls.length,
 					errors: logError.mock.calls.map(([, message]) => message),
 				},
 			).toStrictEqual(
 				{
 					watcherCalls: 1,
-					readyBufferCalls: 0,
-					errors: ["Background refresh bootstrap failed; retrying"],
-				},
-			);
-
-			await vi.advanceTimersByTimeAsync(BOOTSTRAP_RETRY_MS);
-			expect(
-				{
-					watcherCalls: startGitWatcher.mock.calls.length,
-					readyBufferCalls: startReadyBuffer.mock.calls.length,
-				},
-			).toStrictEqual(
-				{
-					watcherCalls: 2,
 					readyBufferCalls: 1,
-				},
-			);
-
-			// Started: further calls and timers do nothing.
-			ensureBackgroundRefresh();
-			await vi.advanceTimersByTimeAsync(BOOTSTRAP_RETRY_MS * 2);
-			expect(startGitWatcher.mock.calls.length).toBe(2);
-		}
-		finally
-		{
-			vi.useRealTimers();
-		}
-	});
-
-	it("starts the sweep and the project listener once when a later step fails and the bootstrap retries", async () =>
-	{
-		vi.useFakeTimers();
-		try
-		{
-			vi.resetModules();
-			startPeriodicSweep.mockClear();
-			onProjects.mockClear();
-			startReadyBuffer.mockClear().mockRejectedValueOnce(new Error("database is locked"));
-			const fresh = await import("./background-refresh.js");
-
-			fresh.ensureBackgroundRefresh();
-			await vi.advanceTimersByTimeAsync(0);
-			await vi.advanceTimersByTimeAsync(fresh.BOOTSTRAP_RETRY_MS);
-			expect(
-				{
-					readyBufferCalls: startReadyBuffer.mock.calls.length,
-					sweeps: startPeriodicSweep.mock.calls.length,
-					projectListeners: onProjects.mock.calls.length,
-				},
-			).toStrictEqual(
-				{
-					readyBufferCalls: 2,
 					sweeps: 1,
 					projectListeners: 1,
+					errors: ["Background refresh bootstrap failed"],
 				},
 			);
 		}
 		finally
 		{
+			readyBufferEmitter.off("state", onState);
 			vi.useRealTimers();
 		}
 	});

@@ -144,7 +144,7 @@ import {repoResource, testWorktreeResource} from "./repo-resource.js";
 import type {ActionEvent} from "./server-events-schema.js";
 import {workQueue} from "./shared-work-queue.js";
 import {runEscapeHatch, topUpReadyBuffer} from "./bulk-actions.js";
-import {currentReadyBuffer} from "./ready-buffer-instance.js";
+import {backgroundFailureState, currentReadyBuffer} from "./ready-buffer-instance.js";
 import {openPrRefusal, stoppedLineRefusal, type ReadyToLandState} from "@wip/shared/ready-to-land.js";
 import type {EscapeHatchRecipe} from "./escape-hatch.js";
 import {parseDiffFiles, type FileDiff} from "./diff-parser.js";
@@ -3968,10 +3968,13 @@ export async function getFlowHistoryHandler(): Promise<FlowHistory>
 	return Promise.resolve(flowHistory(loadAllWorkItemHistory(), Date.now()));
 }
 
-/** The ready buffer's state for the landing columns; null when this process runs no buffer. */
+/**
+ * The ready buffer's state for the landing columns; null when this process runs no buffer, unless its
+ * background work failed to start, which the state then names.
+ */
 export async function getReadyToLandHandler(): Promise<ReadyToLandState | null>
 {
-	return Promise.resolve(currentReadyBuffer()?.state() ?? null);
+	return Promise.resolve(currentReadyBuffer()?.state() ?? backgroundFailureState());
 }
 
 export async function getSystemStatusHandler(): Promise<SystemStatus>

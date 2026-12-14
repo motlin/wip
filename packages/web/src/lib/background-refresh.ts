@@ -1,4 +1,5 @@
 import {log} from "@wip/shared/services/logger-pino.js";
+import {backgroundFailureState, setBackgroundStartFailure} from "./ready-buffer-instance.js";
 import {enqueueRefresh, startPeriodicSweep} from "./refresh-scheduler.js";
 import {createWatchGate} from "./watch-gate.js";
 
@@ -12,13 +13,7 @@ const SWEEP_INTERVAL_MS = 45_000;
 const MERGE_STATUS_TTL_MS = 10 * 60 * 1000;
 const PRUNE_REMOTE_TTL_MS = 30 * 60 * 1000;
 
-/** How long a failed bootstrap waits before it tries again. */
-export const BOOTSTRAP_RETRY_MS = 30_000;
-
 let started = false;
-// A retried bootstrap repeats only the steps that have not finished.
-let listeningForProjects = false;
-let sweeping = false;
 let cachedProjectNames: string[] = [];
 
 /**
@@ -239,52 +234,44 @@ export function ensureBackgroundRefresh(): void
 
 		const {listProjects} = await import("./server-fns.js");
 		const {projectEmitter} = await import("./project-events.js");
-		if (!listeningForProjects)
-		{
-			listeningForProjects = true;
-			projectEmitter.on(
-				"projects",
-				(
-					projects: Array<
-					{
-						name: string;
-					}>,
-				) =>
+		projectEmitter.on(
+			"projects",
+			(
+				projects: Array<
 				{
-					cachedProjectNames = projects.map((p) => p.name);
-				},
-			);
-		}
+					name: string;
+				}>,
+			) =>
+			{
+				cachedProjectNames = projects.map((p) => p.name);
+			},
+		);
 		cachedProjectNames = (await listProjects()).map((p) => p.name);
 
-		if (!sweeping)
-		{
-			// One unforced pass at boot: a fresh cache whose refs are unchanged skips itself, but one
-			// invalidated before a restart (Push main, Open PR) or whose branches changed while the server
-			// was down is reread now, not when the rotating sweep reaches it, so the ready buffer never
-			// counts a landed or deleted commit from the last known children as ready.
-			for (const project of cachedProjectNames) enqueueProjectRefresh(project);
-			sweeping = true;
-			startPeriodicSweep(
+		// One unforced pass at boot: a fresh cache whose refs are unchanged skips itself, but one
+		// invalidated before a restart (Push main, Open PR) or whose branches changed while the server
+		// was down is reread now, not when the rotating sweep reaches it, so the ready buffer never
+		// counts a landed or deleted commit from the last known children as ready.
+		for (const project of cachedProjectNames) enqueueProjectRefresh(project);
+		startPeriodicSweep(
+			{
+				intervalMs: SWEEP_INTERVAL_MS,
+				listProjects: () => cachedProjectNames,
+				enqueueForProject: (project) =>
 				{
-					intervalMs: SWEEP_INTERVAL_MS,
-					listProjects: () => cachedProjectNames,
-					enqueueForProject: (project) =>
+					enqueueProjectRefresh(project);
+					void enqueueDeferredMergeStatus().catch((error: unknown) =>
 					{
-						enqueueProjectRefresh(project);
-						void enqueueDeferredMergeStatus().catch((error: unknown) =>
-						{
-							log.general.error(
-								{
-									error,
-								},
-								"deferred merge-status enqueue failed",
-							);
-						});
-					},
+						log.general.error(
+							{
+								error,
+							},
+							"deferred merge-status enqueue failed",
+						);
+					});
 				},
-			);
-		}
+			},
+		);
 
 		// The ready buffer pulls on upstreamMoved, landed, task completion, On hold, children
 		// refreshes and its own safety tick (lean plan 4.6).
@@ -292,15 +279,20 @@ export function ensureBackgroundRefresh(): void
 		await startReadyBuffer(enqueueProjectRefresh);
 	})().catch((error: unknown) =>
 	{
-		// Started once at boot and never again by a client, so a transient failure (a watch limit, a
-		// locked database) retries on a timer instead of leaving wip with no background work.
-		started = false;
+		// No retry: the causes once retried for are handled where they arise (the git watcher backs off
+		// per repo and never throws here; the database waits out a lock with its busy timeout), so what
+		// reaches this is not transient. It stays failed, logged once and named in the Ready to Land
+		// header, until wip restarts.
 		log.general.error(
 			{
 				error,
 			},
-			"Background refresh bootstrap failed; retrying",
+			"Background refresh bootstrap failed",
 		);
-		setTimeout(ensureBackgroundRefresh, BOOTSTRAP_RETRY_MS).unref();
+		setBackgroundStartFailure(error instanceof Error ? error.message : String(error));
+		// Pages already open learn of it the way they learn of buffer state; later ones load it.
+		void import("./ready-buffer-events.js").then(({readyBufferEmitter}) =>
+			readyBufferEmitter.emit("state", backgroundFailureState()),
+		);
 	});
 }

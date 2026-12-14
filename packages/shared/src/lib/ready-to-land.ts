@@ -55,6 +55,11 @@ export const ReadyToLandStateSchema = z.object(
 		/** Set while the machine runs on battery: the buffer starts no background work until AC power returns. */
 		pausedOnBattery: z.literal(true).optional(),
 		/**
+		 * Set, on an otherwise empty state, when the server's background work (git watcher, periodic
+		 * sweep, ready buffer) failed to start at boot: the error, which stands until wip restarts.
+		 */
+		backgroundFailure: z.string().optional(),
+		/**
 		 * Per-repo notes, once each: draft-PR verification the registry asks for isn't in effect (the repo
 		 * tests locally), the project sits inside another listed project's git repo (no background work),
 		 * or Claude does not trust the repo, so its background agents were not launched.

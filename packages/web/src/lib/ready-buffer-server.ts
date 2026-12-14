@@ -723,7 +723,7 @@ export async function startReadyBuffer(
 	const firstSeenOf = (project: string, id: string): string | undefined =>
 		loadWorkItems(project).find((item) => item.patchId === id)?.firstSeen;
 	// Loaded before the lock and before the buffer is set: a failed import must leave neither held,
-	// or the bootstrap's next attempt finds this process's own lock, or a buffer with no listeners.
+	// or another wip process finds this one's lock, or the columns show a buffer with no listeners.
 	const {untrustedAgentFolders} = await import("./herdr/claude-trust.js");
 	const {readyBufferEmitter} = await import("./ready-buffer-events.js");
 	const {emitter: mergeEmitter} = await import("./merge-queue.js");

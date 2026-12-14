@@ -15,7 +15,7 @@ export async function createEventsResponse(): Promise<Response>
 	const {getSchedulerState, onRefreshError, onSchedulerStateChange} = await import("./refresh-scheduler.js");
 	const {listProjects} = await import("./server-fns.js");
 	const {readyBufferEmitter} = await import("./ready-buffer-events.js");
-	const {currentReadyBuffer} = await import("./ready-buffer-instance.js");
+	const {backgroundFailureState, currentReadyBuffer} = await import("./ready-buffer-instance.js");
 	const {log} = await import("@wip/shared/services/logger-pino.js");
 
 	// Set once start() has registered listeners; called when the client disconnects.
@@ -89,8 +89,8 @@ export async function createEventsResponse(): Promise<Response>
 						);
 					});
 				send("refresh-state", getSchedulerState());
-				const readyBuffer = currentReadyBuffer();
-				if (readyBuffer) send("ready-buffer", readyBuffer.state());
+				const readyState = currentReadyBuffer()?.state() ?? backgroundFailureState();
+				if (readyState) send("ready-buffer", readyState);
 
 				// A failed initial send already ran cleanup(); register nothing then.
 				if (closed) return;

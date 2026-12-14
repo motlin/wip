@@ -9,78 +9,87 @@ type Shared = typeof import("@wip/shared");
 type Fs = typeof import("node:fs");
 
 // Mock @wip/shared before importing commands
-vi.mock("@wip/shared", () => (
+vi.mock("@wip/shared", async () =>
 {
-	getProjectsDirs: vi.fn<Shared["getProjectsDirs"]>((flag?: string) => [flag ?? "/tmp/fake-projects"]),
-	discoverAllProjects: vi.fn<Shared["discoverAllProjects"]>(),
-	getChildCommits: vi.fn<Shared["getChildCommits"]>(),
-	getChildren: vi.fn<Shared["getChildren"]>(),
-	getPrStatuses: vi
-		.fn<
-			() => Promise<
+	// wip push's PR target and fallback are pure: the real ones decide them.
+	const {compareUrl, prRepository, prTokenShortfall} = await vi.importActual<Shared>("@wip/shared");
+	return {
+		prRepository,
+		prTokenShortfall,
+		compareUrl,
+		createPullRequest: vi.fn<Shared["createPullRequest"]>(),
+		getViewerPermission: vi.fn<Shared["getViewerPermission"]>(),
+		getProjectsDirs: vi.fn<Shared["getProjectsDirs"]>((flag?: string) => [flag ?? "/tmp/fake-projects"]),
+		discoverAllProjects: vi.fn<Shared["discoverAllProjects"]>(),
+		getChildCommits: vi.fn<Shared["getChildCommits"]>(),
+		getChildren: vi.fn<Shared["getChildren"]>(),
+		getPrStatuses: vi
+			.fn<
+				() => Promise<
+				{
+					review: Map<string, string>;
+					checks: Map<string, string>;
+				}>
+			>()
+			.mockResolvedValue(
+				{
+					review: new Map(),
+					checks: new Map(),
+				},
+			),
+		isDirty: vi.fn<Shared["isDirty"]>(),
+		readConfig: vi.fn<Shared["readConfig"]>(),
+		getConfigValue: vi.fn<Shared["getConfigValue"]>(),
+		setConfigValue: vi.fn<Shared["setConfigValue"]>(),
+		unsetConfigValue: vi.fn<Shared["unsetConfigValue"]>(),
+		getTestLogDir: vi.fn<Shared["getTestLogDir"]>(() => "/tmp/fake-test-logs"),
+		getMiseEnv: vi.fn<Shared["getMiseEnv"]>().mockResolvedValue({}),
+		createBranchForChild: vi.fn<Shared["createBranchForChild"]>(
+			async (
+				_dir: string,
+				child:
+				{
+					branch?: string;
+					subject: string;
+				},
+				_project: string,
+			) =>
+				await Promise.resolve(
+					child.branch ??
+						child.subject
+							.toLowerCase()
+							.replaceAll(/[^a-z0-9]+/g, "-")
+							.replace(/^-|-$/g, ""),
+				),
+		),
+		testBranch: vi.fn<Shared["testBranch"]>().mockResolvedValue(
 			{
-				review: Map<string, string>;
-				checks: Map<string, string>;
-			}>
-		>()
-		.mockResolvedValue(
-			{
-				review: new Map(),
-				checks: new Map(),
+				exitCode: 0,
+				logContent: "",
 			},
 		),
-	isDirty: vi.fn<Shared["isDirty"]>(),
-	readConfig: vi.fn<Shared["readConfig"]>(),
-	getConfigValue: vi.fn<Shared["getConfigValue"]>(),
-	setConfigValue: vi.fn<Shared["setConfigValue"]>(),
-	unsetConfigValue: vi.fn<Shared["unsetConfigValue"]>(),
-	getTestLogDir: vi.fn<Shared["getTestLogDir"]>(() => "/tmp/fake-test-logs"),
-	getMiseEnv: vi.fn<Shared["getMiseEnv"]>().mockResolvedValue({}),
-	createBranchForChild: vi.fn<Shared["createBranchForChild"]>(
-		async (
-			_dir: string,
-			child:
+		testFix: vi.fn<Shared["testFix"]>().mockResolvedValue(
 			{
-				branch?: string;
-				subject: string;
+				ok: true,
+				message: "fixed",
 			},
-			_project: string,
-		) =>
-			await Promise.resolve(
-				child.branch ??
-					child.subject
-						.toLowerCase()
-						.replaceAll(/[^a-z0-9]+/g, "-")
-						.replace(/^-|-$/g, ""),
-			),
-	),
-	testBranch: vi.fn<Shared["testBranch"]>().mockResolvedValue(
+		),
+		hasLocalModifications: vi.fn<Shared["hasLocalModifications"]>().mockResolvedValue(false),
+		suggestBranchNames: vi.fn<Shared["suggestBranchNames"]>().mockResolvedValue(new Map<string, string>()),
+		getBranchName: vi.fn<Shared["getBranchName"]>(() => "mock-branch-name"),
+		getDb: vi.fn<Shared["getDb"]>(),
+		snoozeItem: vi.fn<Shared["snoozeItem"]>(),
+		unsnoozeItem: vi.fn<Shared["unsnoozeItem"]>(),
+		clearExpiredSnoozes: vi.fn<Shared["clearExpiredSnoozes"]>(() => 0),
+		log:
 		{
-			exitCode: 0,
-			logContent: "",
+			subprocess:
+			{
+				debug: vi.fn<(...args: unknown[]) => void>(),
+			},
 		},
-	),
-	testFix: vi.fn<Shared["testFix"]>().mockResolvedValue(
-		{
-			ok: true,
-			message: "fixed",
-		},
-	),
-	hasLocalModifications: vi.fn<Shared["hasLocalModifications"]>().mockResolvedValue(false),
-	suggestBranchNames: vi.fn<Shared["suggestBranchNames"]>().mockResolvedValue(new Map<string, string>()),
-	getBranchName: vi.fn<Shared["getBranchName"]>(() => "mock-branch-name"),
-	getDb: vi.fn<Shared["getDb"]>(),
-	snoozeItem: vi.fn<Shared["snoozeItem"]>(),
-	unsnoozeItem: vi.fn<Shared["unsnoozeItem"]>(),
-	clearExpiredSnoozes: vi.fn<Shared["clearExpiredSnoozes"]>(() => 0),
-	log:
-	{
-		subprocess:
-		{
-			debug: vi.fn<(...args: unknown[]) => void>(),
-		},
-	},
-}));
+	};
+});
 
 // Mock execa to prevent real process execution
 vi.mock("execa", () => (
@@ -137,7 +146,17 @@ vi.mock("node:fs", async () =>
 	};
 });
 
-import {discoverAllProjects, getChildCommits, getChildren, isDirty, readConfig, getConfigValue} from "@wip/shared";
+import
+{
+	createPullRequest,
+	discoverAllProjects,
+	getChildCommits,
+	getChildren,
+	getConfigValue,
+	getViewerPermission,
+	isDirty,
+	readConfig,
+} from "@wip/shared";
 import {execa} from "execa";
 import * as fs from "node:fs";
 
@@ -699,90 +718,119 @@ describe("JSON output mode", () =>
 			expect(result).toStrictEqual(expectedPushJson);
 		});
 
-		it("with --pr asks gh for the branch's PR in the checkout's own repo, then opens a draft PR", async () =>
+		it("pushes green children to origin and opens their PRs in the upstream repo", async () =>
 		{
-			const gitOk =
+			// A fork: origin is me/test-project, the upstream remote is user/test-project, where PRs open.
+			const forkProject: ProjectInfo =
 			{
-				exitCode: 0,
-				stdout: "",
-				stderr: "",
+				...fakeProject,
+				name: "fork-project",
+				dir: "/tmp/fake-projects/fork-project",
+				originRemote: "me/test-project",
+				upstreamRemote: "upstream",
+				upstreamRef: "upstream/main",
 			};
-			vi.mocked(execa)
-				.mockResolvedValueOnce(gitOk as never)
-				.mockResolvedValueOnce(
-					{
-						exitCode: 1,
-						stdout: "",
-						stderr: 'no pull requests found for branch "feature-x"',
-					} as never,
-				)
-				.mockResolvedValueOnce(
-					{
-						exitCode: 0,
-						stdout: "https://github.com/user/test-project/pull/7",
-						stderr: "",
-					} as never,
-				);
+			// No fork: origin is the upstream remote, and the token can only read it.
+			const readOnlyProject: ProjectInfo =
+			{
+				...fakeProject,
+				name: "read-only-project",
+				dir: "/tmp/fake-projects/read-only-project",
+				originRemote: "acme/read-only",
+				upstreamRef: "origin/main",
+			};
+			vi.mocked(discoverAllProjects).mockResolvedValue([forkProject, readOnlyProject]);
+			vi.mocked(getViewerPermission).mockResolvedValue("READ");
+			vi.mocked(createPullRequest).mockResolvedValue(
+				{
+					ok: true,
+					prUrl: "https://github.com/user/test-project/pull/7",
+				},
+			);
+
 			const {default: Push} = await import("../commands/push.js");
 			const result = await Push.run(
 				["--json", "--pr", "--projects-dir", "/tmp/fake-projects"],
 				await loadTestConfig(),
 			);
 
-			expect(
-				{
-					calls: vi.mocked(execa).mock.calls,
-					pushed: result.pushed,
-				},
-			).toStrictEqual(
-				{
-					calls: [
-						[
-							"git",
-							["-C", fakeProject.dir, "push", "-u", "origin", `${fakeChild.sha}:refs/heads/feature-x`],
-							{
-								reject: false,
-							},
-						],
-						[
-							"gh",
-							["pr", "view", "feature-x", "--json", "number"],
-							{
-								cwd: fakeProject.dir,
-								reject: false,
-							},
-						],
-						[
-							"gh",
-							[
-								"pr",
-								"create",
-								"--base",
-								"main",
-								"--head",
-								"feature-x",
-								"--title",
-								"Add feature X",
-								"--body",
-								"",
-								"--draft",
-							],
-							{
-								cwd: fakeProject.dir,
-								reject: false,
-							},
-						],
+			expect(vi.mocked(execa).mock.calls).toStrictEqual([
+				[
+					"git",
+					[
+						"-C",
+						"/tmp/fake-projects/fork-project",
+						"push",
+						"-u",
+						"origin",
+						`${fakeChild.sha}:refs/heads/feature-x`,
 					],
+					{
+						reject: false,
+					},
+				],
+				[
+					"git",
+					[
+						"-C",
+						"/tmp/fake-projects/read-only-project",
+						"push",
+						"-u",
+						"origin",
+						`${fakeChild.sha}:refs/heads/feature-x`,
+					],
+					{
+						reject: false,
+					},
+				],
+			]);
+			expect(vi.mocked(getViewerPermission).mock.calls).toStrictEqual([
+				["user/test-project"],
+				["acme/read-only"],
+			]);
+			expect(vi.mocked(createPullRequest).mock.calls).toStrictEqual([
+				[
+					{
+						owner: "user",
+						name: "test-project",
+						baseRefName: "main",
+						headRefName: "me:feature-x",
+						title: "Add feature X",
+						body: "",
+						draft: true,
+					},
+				],
+			]);
+			const pushed =
+			{
+				sha: fakeChild.sha,
+				shortSha: "abc123d",
+				branch: "feature-x",
+				subject: "Add feature X",
+				status: "pushed",
+			};
+			expect(result).toStrictEqual(
+				{
+					dryRun: false,
 					pushed: [
 						{
-							sha: fakeChild.sha,
-							shortSha: "abc123d",
-							branch: "feature-x",
-							subject: "Add feature X",
-							status: "pushed",
+							...pushed,
 							prUrl: "https://github.com/user/test-project/pull/7",
 						},
+						{
+							...pushed,
+							compareUrl:
+								"https://github.com/acme/read-only/compare/main...feature-x?quick_pull=1&title=Add+feature+X",
+						},
 					],
+					skippedProjects: [],
+					summary:
+					{
+						pushed: 2,
+						planned: 0,
+						failed: 0,
+						skipped: 0,
+					},
 				},
 			);
 		});

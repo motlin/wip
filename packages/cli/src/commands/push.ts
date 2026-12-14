@@ -1,9 +1,20 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
-import {execa} from "execa";
 
-import {runInRepoQueue, runQueuedGit} from "../lib/repo-queue.js";
-import {discoverAllProjects, getChildCommits, getProjectsDirs, isDirty} from "@wip/shared";
+import {runQueuedGit} from "../lib/repo-queue.js";
+import
+{
+	compareUrl,
+	createPullRequest,
+	discoverAllProjects,
+	getChildCommits,
+	getProjectsDirs,
+	getViewerPermission,
+	isDirty,
+	prRepository,
+	prTokenShortfall,
+	type ProjectInfo,
+} from "@wip/shared";
 
 interface PushResult
 {
@@ -14,6 +25,7 @@ interface PushResult
 	status: "pushed" | "failed" | "planned";
 	error?: string;
 	prUrl?: string;
+	compareUrl?: string;
 }
 
 interface PushJson
@@ -41,7 +53,8 @@ export default class Push extends Command
 		),
 	};
 
-	static override description = "Push green children: create branches, push, and optionally create PRs";
+	static override description =
+		"Push green children: create branches, push them to origin, and optionally open draft PRs into the upstream repo";
 
 	static override enableJsonFlag = true;
 
@@ -137,10 +150,12 @@ export default class Push extends Command
 					await runQueuedGit(p, "branch", "git-write", ["branch", branchName, child.sha]);
 				}
 
+				// Branches go to origin (the fork, or the repo itself when origin is the upstream remote), as
+				// the web's Open PR pushes them; the PR then asks to merge them into the upstream repo.
 				const pushResult = await runQueuedGit(p, "push", "git-write", [
 					"push",
 					"-u",
-					p.upstreamRemote,
+					"origin",
 					`${child.sha}:refs/heads/${branchName}`,
 				]);
 
@@ -155,10 +170,7 @@ export default class Push extends Command
 
 					if (flags.pr)
 					{
-						const prUrl = await runInRepoQueue(p.name, "pr", "git-write", async () =>
-							this.createPR(p.dir, branchName, child, p.upstreamBranch),
-						);
-						if (prUrl) result.prUrl = prUrl;
+						Object.assign(result, await this.openPR(p, branchName, child.subject));
 					}
 
 					pushResults.push(result);
@@ -205,48 +217,68 @@ export default class Push extends Command
 		};
 	}
 
-	private async createPR(
-		dir: string,
+	/**
+	 * Opens a draft PR for the pushed branch in the project's PR repo, through the GitHub API like the
+	 * web's Open PR: a fork's branch is named `<fork owner>:<branch>`. When the token can't open a PR
+	 * from a branch in the PR repo itself, it prints GitHub's prefilled new-PR page instead. An existing
+	 * PR for the branch comes back as GitHub's error.
+	 */
+	private async openPR(
+		p: ProjectInfo,
 		branch: string,
-		child:
-		{
-			shortSha: string;
-			subject: string;
-		},
-		base: string,
-	): Promise<string | undefined>
+		title: string,
+	): Promise<Pick<PushResult, "prUrl" | "compareUrl">>
 	{
-		const existingPR = await execa(
-			"gh",
-			["pr", "view", branch, "--json", "number"],
+		const repository = prRepository(p);
+		const [owner, name] = repository.split("/");
+		if (!owner || !name)
+		{
+			this.log(chalk.red(`    Failed to create PR: could not parse owner/repo from ${repository}`));
+			return {};
+		}
+
+		const headInFork = p.upstreamRemote !== "origin";
+		const shortfall = prTokenShortfall(await getViewerPermission(repository), headInFork);
+		if (shortfall !== null)
+		{
+			const url = compareUrl(
+				{
+					repository,
+					baseRefName: p.upstreamBranch,
+					headRefName: branch,
+					title,
+				},
+			);
+			this.log(
+				chalk.yellow(`    Your GitHub token has ${shortfall} access to ${repository}; create the PR at ${url}`),
+			);
+			return {
+				compareUrl: url,
+			};
+		}
+
+		const [originOwner] = p.originRemote.split("/");
+		const result = await createPullRequest(
 			{
-				cwd: dir,
-				reject: false,
+				owner,
+				name,
+				baseRefName: p.upstreamBranch,
+				headRefName: headInFork ? `${originOwner}:${branch}` : branch,
+				title,
+				body: "",
+				draft: true,
 			},
 		);
 
-		if (existingPR.exitCode === 0)
+		if (result.ok)
 		{
-			this.log(chalk.dim(`    PR already exists for ${branch}`));
-			return undefined;
+			this.log(chalk.green(`    Created draft PR: ${result.prUrl}`));
+			return {
+				prUrl: result.prUrl,
+			};
 		}
 
-		const prResult = await execa(
-			"gh",
-			["pr", "create", "--base", base, "--head", branch, "--title", child.subject, "--body", "", "--draft"],
-			{
-				cwd: dir,
-				reject: false,
-			},
-		);
-
-		if (prResult.exitCode === 0)
-		{
-			this.log(chalk.green(`    Created draft PR: ${prResult.stdout}`));
-			return prResult.stdout;
-		}
-
-		this.log(chalk.red(`    Failed to create PR: ${prResult.stderr}`));
-		return undefined;
+		this.log(chalk.red(`    Failed to create PR: ${result.message}`));
+		return {};
 	}
 }

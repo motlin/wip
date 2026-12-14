@@ -1,18 +1,21 @@
 import {Args, Command, Flags} from "@oclif/core";
 import chalk from "chalk";
 
-import {runQueuedGit} from "../lib/repo-queue.js";
+import {runInRepoQueue, runQueuedGit} from "../lib/repo-queue.js";
 import
 {
 	compareUrl,
+	createBranchForChild,
 	createPullRequest,
 	discoverAllProjects,
+	getBranchName,
 	getChildCommits,
 	getProjectsDirs,
 	getViewerPermission,
 	isDirty,
 	prRepository,
 	prTokenShortfall,
+	suggestBranchNames,
 	type ProjectInfo,
 } from "@wip/shared";
 
@@ -116,14 +119,62 @@ export default class Push extends Command
 
 			this.log(chalk.bold(`\n${p.name}`) + chalk.dim(` (${green.length} green children)`));
 
+			// Name branchless commits in one parallel batch, as `wip test` does; createBranchForChild reuses the cached names.
+			const branchless = green.filter((c) => !c.branch);
+			if (branchless.length > 0)
+			{
+				await suggestBranchNames(
+					branchless.map((c) => (
+					{
+						sha: c.sha,
+						project: p.name,
+						subject: c.subject,
+						dir: p.dir,
+					})),
+				);
+			}
+
 			for (const child of green)
 			{
-				const branchName =
-					child.branch ??
-					child.subject
-						.toLowerCase()
-						.replaceAll(/[^a-z0-9]+/g, "-")
-						.replace(/^-|-$/g, "");
+				if (flags["dry-run"])
+				{
+					const plannedBranch = child.branch ?? getBranchName(child.sha, p.name) ?? "(pending)";
+					this.log(`  would push ${child.shortSha} ${child.subject} \u2192 ${plannedBranch}`);
+					pushResults.push(
+						{
+							sha: child.sha,
+							shortSha: child.shortSha,
+							branch: plannedBranch,
+							subject: child.subject,
+							status: "planned",
+						},
+					);
+					continue;
+				}
+
+				let branchName: string;
+				try
+				{
+					branchName = await runInRepoQueue(p.name, "branch", "git-write", async () =>
+						createBranchForChild(p.dir, child, p.name),
+					);
+				}
+				catch (error)
+				{
+					const message = error instanceof Error ? error.message : String(error);
+					this.log(chalk.red(`  \u2717 failed to name a branch for ${child.shortSha}: ${message}`));
+					pushResults.push(
+						{
+							sha: child.sha,
+							shortSha: child.shortSha,
+							branch: "(unnamed)",
+							subject: child.subject,
+							status: "failed",
+							error: message,
+						},
+					);
+					continue;
+				}
 
 				const candidate =
 				{
@@ -132,23 +183,6 @@ export default class Push extends Command
 					branch: branchName,
 					subject: child.subject,
 				};
-
-				if (flags["dry-run"])
-				{
-					this.log(`  would push ${child.shortSha} ${child.subject} \u2192 ${branchName}`);
-					pushResults.push(
-						{
-							...candidate,
-							status: "planned",
-						},
-					);
-					continue;
-				}
-
-				if (!child.branch)
-				{
-					await runQueuedGit(p, "branch", "git-write", ["branch", branchName, child.sha]);
-				}
 
 				// Branches go to origin (the fork, or the repo itself when origin is the upstream remote), as
 				// the web's Open PR pushes them; the PR then asks to merge them into the upstream repo.

@@ -834,6 +834,88 @@ describe("JSON output mode", () =>
 				},
 			);
 		});
+
+		it("names a branchless child the way wip test does: cached name in dry-run, createBranchForChild when pushing", async () =>
+		{
+			const {createBranchForChild, suggestBranchNames} = await import("@wip/shared");
+			const branchless: ChildCommit =
+			{
+				...fakeChildFailed,
+				testStatus: "passed",
+			};
+			vi.mocked(getChildCommits).mockResolvedValue([branchless]);
+			vi.mocked(createBranchForChild).mockResolvedValueOnce("fix-bug-y-in-parser");
+			const {default: Push} = await import("../commands/push.js");
+
+			const planned = await Push.run(
+				["--json", "--dry-run", "--projects-dir", "/tmp/fake-projects"],
+				await loadTestConfig(),
+			);
+			const pushed = await Push.run(["--json", "--projects-dir", "/tmp/fake-projects"], await loadTestConfig());
+
+			expect(
+				{
+					planned: planned.pushed,
+					pushed: pushed.pushed,
+					suggestBranchNames: vi.mocked(suggestBranchNames).mock.calls,
+					createBranchForChild: vi.mocked(createBranchForChild).mock.calls,
+					execa: vi.mocked(execa).mock.calls,
+				},
+			).toStrictEqual(
+				{
+					planned: [
+						{
+							sha: "def456789012345678901234567890abcdef1234",
+							shortSha: "def4567",
+							subject: "Fix bug Y",
+							branch: "mock-branch-name",
+							status: "planned",
+						},
+					],
+					pushed: [
+						{
+							sha: "def456789012345678901234567890abcdef1234",
+							shortSha: "def4567",
+							subject: "Fix bug Y",
+							branch: "fix-bug-y-in-parser",
+							status: "pushed",
+						},
+					],
+					suggestBranchNames: Array.from(
+						{
+							length: 2,
+						},
+						() => [
+							[
+								{
+									sha: "def456789012345678901234567890abcdef1234",
+									project: "test-project",
+									subject: "Fix bug Y",
+									dir: "/tmp/fake-projects/test-project",
+								},
+							],
+						],
+					),
+					createBranchForChild: [["/tmp/fake-projects/test-project", branchless, "test-project"]],
+					execa: [
+						[
+							"git",
+							[
+								"-C",
+								"/tmp/fake-projects/test-project",
+								"push",
+								"-u",
+								"origin",
+								"def456789012345678901234567890abcdef1234:refs/heads/fix-bug-y-in-parser",
+							],
+							{
+								reject: false,
+							},
+						],
+					],
+				},
+			);
+		});
 	});
 
 	describe("test --json", () =>

@@ -14,7 +14,6 @@ import
 	createReadyBuffer,
 	readyBufferEnabled,
 	testStep,
-	MOVED_RETRY_MS,
 	VERIFY_HELD_RETRY_MS,
 	type AdvanceOutcome,
 	type BufferCandidate,
@@ -696,77 +695,12 @@ describe("createReadyBuffer", () =>
 		);
 	});
 
-	it("records no outcome for an advance whose branch moved since its snapshot, and re-plans the item once a snapshot shows its new sha", async () =>
+	it("records no outcome for an advance whose branch moved since its snapshot, keeps the item parked on that snapshot however long it lasts, and re-plans it at once when a snapshot shows another branch or sha", async () =>
 	{
-		const outcomes: AdvanceOutcome[] = ["moved", "ready"];
-		let sha = paddedSha("c1");
-		const h = harness(
-			{
-				repos: () => [
-					repo(
-						"a",
-						{
-							candidates: candidates(
-								1,
-								{
-									c1:
-									{
-										branch: "b1",
-										sha,
-									},
-								},
-							),
-						},
-					),
-				],
-				outcome: () => outcomes.shift() ?? "ready",
-			},
-		);
-
-		await h.buffer.pull();
-		await h.buffer.idle();
-		const beforeRefresh =
-		{
-			advanced: [...h.advanced],
-			outcomes: h.buffer.outcomes("a"),
-		};
-		sha = "e".repeat(40);
-		await h.buffer.pull();
-		await h.buffer.idle();
-
-		expect(
-			{
-				beforeRefresh,
-				afterRefresh:
-				{
-					advanced: h.advanced,
-					resolved: h.resolved,
-					outcomes: h.buffer.outcomes("a"),
-				},
-			},
-		).toStrictEqual(
-			{
-				beforeRefresh:
-				{
-					advanced: ["a:c1"],
-					outcomes: {},
-				},
-				afterRefresh:
-				{
-					advanced: ["a:c1", "a:c1"],
-					resolved: [],
-					outcomes:
-					{
-						c1: "ready",
-					},
-				},
-			},
-		);
-	});
-
-	it("advances a moved item again on an unchanged snapshot only after the retry delay, never in a tight loop", async () =>
-	{
+		const outcomes: AdvanceOutcome[] = ["moved", "moved", "ready"];
 		let now = 1_000_000;
+		let sha = paddedSha("c1");
+		let branch = "b1";
 		const h = harness(
 			{
 				repos: () => [
@@ -778,7 +712,8 @@ describe("createReadyBuffer", () =>
 								{
 									c1:
 									{
-										branch: "b1",
+										branch,
+										sha,
 									},
 								},
 							),
@@ -787,30 +722,66 @@ describe("createReadyBuffer", () =>
 				],
 				target: 1,
 				now: () => now,
-				outcome: () => "moved",
+				outcome: () => outcomes.shift() ?? "ready",
 			},
 		);
+		const step = async (): Promise<
+		{
+			advanced: string[];
+			outcomes: Record<string, AdvanceOutcome>;
+		}> =>
+		{
+			await h.buffer.pull();
+			await h.buffer.idle();
+			return {
+				advanced: [...h.advanced],
+				outcomes: h.buffer.outcomes("a"),
+			};
+		};
 
-		await h.buffer.pull();
-		await h.buffer.idle();
-		await h.buffer.pull();
-		await h.buffer.idle();
-		const beforeDelay = [...h.advanced];
-		now += MOVED_RETRY_MS;
-		await h.buffer.pull();
-		await h.buffer.idle();
+		const moved = await step();
+		now += 10 * 60_000;
+		const sameSnapshotLater = await step();
+		// The same sha now on another branch (one that also pointed at it): advanced through that one.
+		branch = "b2";
+		const otherBranch = await step();
+		sha = "e".repeat(40);
+		const newSha = await step();
 
 		expect(
 			{
-				beforeDelay,
-				after: h.advanced,
-				outcomes: h.buffer.outcomes("a"),
+				moved,
+				sameSnapshotLater,
+				otherBranch,
+				newSha,
+				resolved: h.resolved,
 			},
 		).toStrictEqual(
 			{
-				beforeDelay: ["a:c1"],
-				after: ["a:c1", "a:c1"],
-				outcomes: {},
+				moved:
+				{
+					advanced: ["a:c1"],
+					outcomes: {},
+				},
+				sameSnapshotLater:
+				{
+					advanced: ["a:c1"],
+					outcomes: {},
+				},
+				otherBranch:
+				{
+					advanced: ["a:c1", "a:c1"],
+					outcomes: {},
+				},
+				newSha:
+				{
+					advanced: ["a:c1", "a:c1", "a:c1"],
+					outcomes:
+					{
+						c1: "ready",
+					},
+				},
+				resolved: [],
 			},
 		);
 	});

@@ -140,18 +140,13 @@ export type AdvanceOutcome =
 	| "verify_held"
 	/**
 	 * Its branch moved since the snapshot the job was planned from: no outcome. The item is re-planned
-	 * once a snapshot shows it at another sha, or after MOVED_RETRY_MS on the same stale one.
+	 * once a snapshot shows it at another sha or on another branch; the forced children refresh after
+	 * every advance brings that snapshot, and re-planning from the stale one would report moved again.
 	 */
 	| "moved";
 
 /** How long an item whose draft-PR publish was held waits before the buffer pulls it again. */
 export const VERIFY_HELD_RETRY_MS = 60_000;
-
-/**
- * How long a moved item waits while the snapshot still shows the sha it was planned at. The children
- * cache can lag the branch for minutes, and every re-plan from it would report "moved" again at once.
- */
-export const MOVED_RETRY_MS = 60_000;
 
 export interface TestStepInput
 {
@@ -539,6 +534,13 @@ function onePerPatchId(candidates: BufferCandidate[]): BufferCandidate[]
 	});
 }
 
+/** The snapshot's view of a moved item: its branch no longer pointed at this sha when the advance ran. */
+interface MovedFrom
+{
+	sha: string;
+	branch: string | undefined;
+}
+
 /** Ranked ahead of other background work (default rank 0) in the shared queue. */
 const BUFFER_RANK = -10;
 
@@ -559,17 +561,8 @@ export function createReadyBuffer(deps: ReadyBufferDeps): ReadyBuffer
 	const now = deps.now ?? Date.now;
 	/** project → item id → when its draft-PR publish was held; it is pulled again VERIFY_HELD_RETRY_MS later. */
 	const heldAt = new Map<string, Map<string, number>>();
-	/** project → item id → the snapshot sha its advance found its branch had moved from, and when. */
-	const movedFrom = new Map<
-		string,
-		Map<
-			string,
-			{
-				sha: string;
-				at: number;
-			}
-		>
-	>();
+	/** project → item id → the snapshot sha and branch its advance found had moved apart. */
+	const movedFrom = new Map<string, Map<string, MovedFrom>>();
 	/** Repos whose own upstream is red as of the last pull; their queued jobs stop on start. */
 	const stopped = new Set<string>();
 	/** The last pull's snapshot and the candidates it would pull next, for state(). */
@@ -675,21 +668,13 @@ export function createReadyBuffer(deps: ReadyBufferDeps): ReadyBuffer
 					if (outcome === "moved")
 					{
 						done.delete(candidate.id);
-						const moved =
-							movedFrom.get(repo.name) ??
-							new Map<
-								string,
-								{
-									sha: string;
-									at: number;
-								}
-							>();
+						const moved = movedFrom.get(repo.name) ?? new Map<string, MovedFrom>();
 						movedFrom.set(repo.name, moved);
 						moved.set(
 							candidate.id,
 							{
 								sha: current.sha,
-								at: now(),
+								branch: current.branch,
 							},
 						);
 						return;
@@ -859,20 +844,13 @@ export function createReadyBuffer(deps: ReadyBufferDeps): ReadyBuffer
 			}
 		}
 		forgetStaleReady(repo);
-		// A moved item stays parked while the snapshot still shows the sha its branch moved from.
-		const moved =
-			movedFrom.get(repo.name) ??
-			new Map<
-				string,
-				{
-					sha: string;
-					at: number;
-				}
-			>();
-		const bySha = new Map(repo.candidates.map((c) => [c.id, c.sha]));
-		for (const [id, {sha, at}] of moved)
+		// A moved item stays parked while the snapshot still shows the branch at the sha it moved from.
+		const moved = movedFrom.get(repo.name) ?? new Map<string, MovedFrom>();
+		const byId = new Map(repo.candidates.map((c) => [c.id, c]));
+		for (const [id, from] of moved)
 		{
-			if (bySha.get(id) !== sha || now() - at >= MOVED_RETRY_MS) moved.delete(id);
+			const c = byId.get(id);
+			if (c?.sha !== from.sha || c.branch !== from.branch) moved.delete(id);
 		}
 		const checkedOut = new Set(repo.checkedOutBranches);
 		return repo.candidates.map((c) =>

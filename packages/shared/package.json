@@ -117,7 +117,7 @@
 	"dependencies":
 	{
 		"@opentelemetry/api": "^1.10.0",
-		"@opentelemetry/core": "^3.0.0",
+		"@opentelemetry/core": "^3.1.2",
 		"@opentelemetry/exporter-trace-otlp-proto": "^0.300.0",
 		"@opentelemetry/instrumentation-http": "^0.302.0",
 		"@opentelemetry/sdk-node": "^0.302.0",

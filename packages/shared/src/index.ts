@@ -239,7 +239,10 @@ export
 } from "./services/github-client.js";
 export
 {
+	admits,
 	createWorkQueue,
+	DEFAULT_ADMISSION_THRESHOLDS,
+	type AdmissionThresholds,
 	type CostClass,
 	type EnqueueOptions,
 	type JobHandle,

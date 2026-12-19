@@ -7,6 +7,12 @@ type Shared = typeof import("@wip/shared");
 
 vi.mock("@wip/shared", () => (
 {
+	// Off the real defaults, so the flag-default assertions prove the flags read this constant.
+	DEFAULT_ADMISSION_THRESHOLDS:
+	{
+		loadThreshold: 0.75,
+		memFloor: 0.2,
+	},
 	getProjectsDirs: vi.fn<Shared["getProjectsDirs"]>((flag?: string) => [flag ?? "/tmp/fake-projects"]),
 	discoverAllProjects: vi.fn<Shared["discoverAllProjects"]>(),
 	createSystemProbe: vi.fn<Shared["createSystemProbe"]>(() => (
@@ -157,6 +163,17 @@ describe("wip ladder", () =>
 		expect(vi.mocked(runLadderAcrossProjects).mock.calls[0]?.[0].map((p) => p.name)).toEqual(["a", "b"]);
 		expect(vi.mocked(runLadderAcrossProjects).mock.calls[0]?.[1].dryRun).toBe(false);
 		expect(vi.mocked(runLadderAcrossProjects).mock.calls[0]?.[1].backgroundRebase).toBe(false);
+		expect(
+			{
+				loadThreshold: vi.mocked(runLadderAcrossProjects).mock.calls[0]?.[1].loadThreshold,
+				memFloor: vi.mocked(runLadderAcrossProjects).mock.calls[0]?.[1].memFloor,
+			},
+		).toStrictEqual(
+			{
+				loadThreshold: 0.75,
+				memFloor: 0.2,
+			},
+		);
 		// --json means stdout holds only the JSON document
 		expect(JSON.parse(c.lines.join("\n"))).toEqual(result);
 	});
@@ -176,7 +193,7 @@ describe("wip ladder", () =>
 		expect(vi.mocked(runLadderAcrossProjects).mock.calls[0]?.[0].map((p) => p.name)).toEqual(["a", "b"]);
 	});
 
-	it("limits to a named project and passes --dry-run", async () =>
+	it("limits to a named project and passes --dry-run and --load-threshold", async () =>
 	{
 		vi.mocked(discoverAllProjects).mockResolvedValue([proj("a"), proj("b")]);
 		vi.mocked(runLadderAcrossProjects).mockResolvedValue([okResult("b")]);
@@ -185,12 +202,13 @@ describe("wip ladder", () =>
 		restores.push(c.restore);
 
 		const {default: Ladder} = await import("../commands/ladder.js");
-		const result = await Ladder.run(["b", "--dry-run"], await loadTestConfig());
+		const result = await Ladder.run(["b", "--dry-run", "--load-threshold", "2.5"], await loadTestConfig());
 		c.restore();
 
 		const call = vi.mocked(runLadderAcrossProjects).mock.calls[0];
 		expect(call?.[0].map((p) => p.name)).toEqual(["b"]);
 		expect(call?.[1].dryRun).toBe(true);
+		expect(call?.[1].loadThreshold).toBe(2.5);
 		expect(result.dryRun).toBe(true);
 		expect(c.lines.join("\n")).toContain("TREE");
 	});

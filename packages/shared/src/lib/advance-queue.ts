@@ -22,8 +22,10 @@ export interface SchedulableUnit
 export interface AdvanceQueueOptions
 {
 	globalConcurrency: number;
-	loadThreshold: number;
-	memFloor: number;
+	/** Defaults to DEFAULT_ADMISSION_THRESHOLDS.loadThreshold. */
+	loadThreshold?: number;
+	/** Defaults to DEFAULT_ADMISSION_THRESHOLDS.memFloor. */
+	memFloor?: number;
 	perRepoConcurrency: (project: string) => number;
 	probe: WorkResourceProbe;
 	/** Cross-process repo lock; only valid when per-repo concurrency is 1 since the lock is exclusive. */

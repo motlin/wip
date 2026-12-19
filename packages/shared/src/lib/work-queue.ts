@@ -29,6 +29,31 @@ export interface WorkResourceProbe
 	freeMemRatio(): number;
 }
 
+/** The machine-pressure gate shared by every queue and by `wip advance admit`. */
+export interface AdmissionThresholds
+{
+	/** Admit only while the 1-minute load average per core is below this. */
+	loadThreshold: number;
+	/** Admit only while the free-memory ratio (0..1) is above this. */
+	memFloor: number;
+}
+
+/**
+ * Load per core of 1 means every core already has a runnable thread: more parallel work there only
+ * contends with what is running (the user's own builds and agents included) without finishing sooner.
+ */
+export const DEFAULT_ADMISSION_THRESHOLDS: AdmissionThresholds =
+{
+	loadThreshold: 1,
+	memFloor: 0.1,
+};
+
+/** Whether the machine has room for more work: load per core below the threshold and free memory above the floor. */
+export function admits(probe: WorkResourceProbe, thresholds: AdmissionThresholds): boolean
+{
+	return probe.loadPerCore() < thresholds.loadThreshold && probe.freeMemRatio() > thresholds.memFloor;
+}
+
 export type WorkPriority = "foreground" | "background";
 
 /** Coarse cost of a job; each class has its own concurrency cap. */
@@ -129,7 +154,9 @@ export interface WorkQueueOptions
 	resourceLock?: ResourceLock | null;
 	/** Held as MACHINE_BUILD_RESOURCE around every "build" job's run, before resourceLock; shared across processes. */
 	buildLock?: ResourceLock | null;
+	/** Overrides DEFAULT_ADMISSION_THRESHOLDS.loadThreshold. */
 	loadThreshold?: number;
+	/** Overrides DEFAULT_ADMISSION_THRESHOLDS.memFloor. */
 	memFloor?: number;
 	stateCoalesceMs?: number;
 	/** Clock for aging; injectable for tests. */
@@ -195,8 +222,6 @@ interface Job
 	settled: Promise<void>;
 }
 
-const DEFAULT_LOAD_THRESHOLD = 2;
-const DEFAULT_MEM_FLOOR = 0.1;
 const DEFAULT_STATE_COALESCE_MS = 100;
 const DEFAULT_AGING_MS_PER_RANK = 10_000;
 /** Background jobs start this many rank units behind foreground ones, until aging closes the gap. */
@@ -214,8 +239,11 @@ export function createWorkQueue(options: WorkQueueOptions): WorkQueue
 	let resourceLock = options.resourceLock ?? null;
 	let buildLock = options.buildLock ?? null;
 	let onBattery = false;
-	const loadThreshold = options.loadThreshold ?? DEFAULT_LOAD_THRESHOLD;
-	const memFloor = options.memFloor ?? DEFAULT_MEM_FLOOR;
+	const thresholds: AdmissionThresholds =
+	{
+		loadThreshold: options.loadThreshold ?? DEFAULT_ADMISSION_THRESHOLDS.loadThreshold,
+		memFloor: options.memFloor ?? DEFAULT_ADMISSION_THRESHOLDS.memFloor,
+	};
 	const stateCoalesceMs = options.stateCoalesceMs ?? DEFAULT_STATE_COALESCE_MS;
 
 	const now = options.now ?? Date.now;
@@ -300,8 +328,7 @@ export function createWorkQueue(options: WorkQueueOptions): WorkQueue
 
 	function resourcesOk(): boolean
 	{
-		if (!probe) return true;
-		return probe.loadPerCore() < loadThreshold && probe.freeMemRatio() > memFloor;
+		return probe === null || admits(probe, thresholds);
 	}
 
 	function resourceFull(resource: string): boolean

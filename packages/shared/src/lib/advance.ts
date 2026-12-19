@@ -533,8 +533,8 @@ export async function advanceProject(
 		},
 		{
 			globalConcurrency: options.globalConcurrency ?? 1,
-			loadThreshold: options.loadThreshold ?? 1,
-			memFloor: options.memFloor ?? 0.1,
+			loadThreshold: options.loadThreshold,
+			memFloor: options.memFloor,
 			perRepoConcurrency: () => perRepo,
 			probe: options.probe ?? createSystemProbe(),
 			...(options.resourceLock && perRepo <= 1

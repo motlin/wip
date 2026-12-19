@@ -36,8 +36,6 @@ function options(
 {
 	return {
 		globalConcurrency: overrides.globalConcurrency ?? 4,
-		loadThreshold: overrides.loadThreshold ?? 1,
-		memFloor: overrides.memFloor ?? 0.1,
 		perRepoConcurrency: () => overrides.perRepo ?? 4,
 		probe: overrides.probe ?? idleProbe,
 	};

@@ -7,8 +7,10 @@ type Shared = typeof import("@wip/shared");
 // @wip/shared exports only what cli and web import, so the actions type comes from the factory that returns it.
 type AdvanceActions = Awaited<ReturnType<Shared["createGitActions"]>>;
 
-vi.mock("@wip/shared", () => (
+vi.mock("@wip/shared", async (importOriginal) => (
 {
+	admits: (await importOriginal<Shared>()).admits,
+	DEFAULT_ADMISSION_THRESHOLDS: (await importOriginal<Shared>()).DEFAULT_ADMISSION_THRESHOLDS,
 	getProjectsDirs: vi.fn<Shared["getProjectsDirs"]>((flag?: string) => [flag ?? "/tmp/fake-projects"]),
 	discoverAllProjects: vi.fn<Shared["discoverAllProjects"]>(),
 	matchesFilters: vi.fn<Shared["matchesFilters"]>((name: string) => name !== "excluded"),

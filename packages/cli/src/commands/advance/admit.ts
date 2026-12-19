@@ -1,7 +1,7 @@
 import {Command} from "@oclif/core";
 
 import {admissionFlags, parseAdmissionThresholds} from "../../lib/admission-flags.js";
-import {createSystemProbe} from "@wip/shared";
+import {admits, createSystemProbe} from "@wip/shared";
 
 interface AdmitVerdict
 {
@@ -30,11 +30,18 @@ export default class AdvanceAdmitCommand extends Command
 	async run(): Promise<AdmitVerdict>
 	{
 		const {flags} = await this.parse(AdvanceAdmitCommand);
-		const {loadThreshold, memFloor} = parseAdmissionThresholds(flags);
+		const thresholds = parseAdmissionThresholds(flags);
+		const {loadThreshold, memFloor} = thresholds;
 		const probe = createSystemProbe();
 		const loadPerCore = probe.loadPerCore();
 		const freeMemRatio = probe.freeMemRatio();
-		const ok = loadPerCore < loadThreshold && freeMemRatio > memFloor;
+		const ok = admits(
+			{
+				loadPerCore: () => loadPerCore,
+				freeMemRatio: () => freeMemRatio,
+			},
+			thresholds,
+		);
 
 		this.log(
 			`load/core ${loadPerCore.toFixed(2)} (< ${loadThreshold}), free mem ${(freeMemRatio * 100).toFixed(0)}% (> ${(memFloor * 100).toFixed(0)}%) => ${ok ? "admit" : "hold"}`,

@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vite-plus/test";
 
-import {createWorkQueue, type WorkQueue} from "./work-queue.js";
+import {admits, createWorkQueue, DEFAULT_ADMISSION_THRESHOLDS, type WorkQueue} from "./work-queue.js";
 
 interface Deferred
 {
@@ -971,6 +971,17 @@ describe("cancellation", () =>
 	});
 });
 
+function admitsByDefault(loadPerCore: number, freeMemRatio: number): boolean
+{
+	return admits(
+		{
+			loadPerCore: () => loadPerCore,
+			freeMemRatio: () => freeMemRatio,
+		},
+		DEFAULT_ADMISSION_THRESHOLDS,
+	);
+}
+
 describe("resource probe", () =>
 {
 	it("admits only one job at a time while resources are constrained", async () =>
@@ -1034,9 +1045,32 @@ describe("resource probe", () =>
 		gates[1]!.resolve();
 	});
 
-	it("resumes full concurrency when resources recover", async () =>
+	it("admits below the load threshold and above the memory floor, both strictly", () =>
 	{
-		let load = 5;
+		expect(
+			{
+				defaults: DEFAULT_ADMISSION_THRESHOLDS,
+				cool: admitsByDefault(0.99, 0.11),
+				atLoadThreshold: admitsByDefault(1, 0.5),
+				atMemFloor: admitsByDefault(0.5, 0.1),
+			},
+		).toStrictEqual(
+			{
+				defaults:
+				{
+					loadThreshold: 1,
+					memFloor: 0.1,
+				},
+				cool: true,
+				atLoadThreshold: false,
+				atMemFloor: false,
+			},
+		);
+	});
+
+	it("resumes full concurrency when resources recover under the default thresholds", async () =>
+	{
+		let load = 1.5;
 		const probe =
 		{
 			loadPerCore: () => load,
@@ -1046,8 +1080,6 @@ describe("resource probe", () =>
 			{
 				globalConcurrency: 2,
 				probe,
-				loadThreshold: 2,
-				memFloor: 0.1,
 			},
 		);
 

@@ -1,26 +1,19 @@
 import {Flags} from "@oclif/core";
 
-/** The machine headroom a command needs before it starts more work. */
-export interface AdmissionThresholds
-{
-	/** Max 1-min load average per core. */
-	loadThreshold: number;
-	/** Min free-memory ratio (0..1). */
-	memFloor: number;
-}
+import {DEFAULT_ADMISSION_THRESHOLDS, type AdmissionThresholds} from "@wip/shared";
 
-/** `--load-threshold` and `--mem-floor`, for every command that admits work by machine load. */
+/** `--load-threshold` and `--mem-floor`, for every command that admits work by machine load, defaulting to the work queue's own thresholds. */
 export const admissionFlags =
 {
 	"load-threshold": Flags.string(
 		{
-			default: "1",
+			default: String(DEFAULT_ADMISSION_THRESHOLDS.loadThreshold),
 			description: "Max 1-min load average per core",
 		},
 	),
 	"mem-floor": Flags.string(
 		{
-			default: "0.1",
+			default: String(DEFAULT_ADMISSION_THRESHOLDS.memFloor),
 			description: "Min free-memory ratio (0..1)",
 		},
 	),

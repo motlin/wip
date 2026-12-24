@@ -275,8 +275,8 @@ importers:
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-http':
-        specifier: ^0.302.0
-        version: 0.302.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
+        specifier: ^0.303.0
+        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
       '@opentelemetry/sdk-node':
         specifier: ^0.303.0
         version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
@@ -351,8 +351,8 @@ importers:
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-http':
-        specifier: ^0.302.0
-        version: 0.302.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
+        specifier: ^0.303.0
+        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
       '@opentelemetry/sdk-node':
         specifier: ^0.303.0
         version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
@@ -1010,10 +1010,6 @@ packages:
     resolution: {integrity: sha512-hAX0pT/73190NLqBPPWSdBVGtbY6VOhWYK3qqHqtXQ1gK7kS2yz4+ivsN07hpJ6I3aeMtKP6J6npsEKOAzuTLA==}
     engines: {node: '>=20.0'}
 
-  '@opentelemetry/api-config@0.302.0':
-    resolution: {integrity: sha512-IJboc3K8crc3KMNmDA4Q3G1KYsVwWU9qma+RjEORA8o0KQ17DnC6ARilFBEFEY+ur4IG6cFqJ5YgTkDRWgw85Q==}
-    engines: {node: '>=8.0.0'}
-
   '@opentelemetry/api-config@0.303.0':
     resolution: {integrity: sha512-tpMc1X29W4e7YH8BzHxXPZJUXVQ8QwEngXUVq0QgzlgB8IhBIh7MvZ8EO8t1HWAo1Jo3ZX0FEqEMYpHwn2DBzw==}
     engines: {node: '>=8.0.0'}
@@ -1112,17 +1108,11 @@ packages:
     peerDependencies:
       '@opentelemetry/api': ^1.10.0
 
-  '@opentelemetry/instrumentation-http@0.302.0':
-    resolution: {integrity: sha512-EZ0rfJmDyWJrKqdwlhkgIo3zs2OQPp+LlWLE2jBjcOUHXjpKooviu3MszZCN36hxoKHSzpCHzJ3y7jxwKLsQPA==}
+  '@opentelemetry/instrumentation-http@0.303.0':
+    resolution: {integrity: sha512-G2FtoUyYMIb5x5zilnfIlJQfUYkT9yIGA7x6j3WRq+wPg/veTXFRPD91t7v8F3e0KtT0Aug4jurHYH7TPlWfuw==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@opentelemetry/api': ^1.10.0
-
-  '@opentelemetry/instrumentation@0.302.0':
-    resolution: {integrity: sha512-O0pLYfhVeFakXHMOmaoATv1y6DYAh/mblWbhlJVx4F2rqmBgYJp/cmzi7jaWp3i+2WSLfEJmY4cN0OL9lmSCBw==}
-    engines: {node: '>=22.15.0'}
-    peerDependencies:
-      '@opentelemetry/api': '>=1.10.0 <1.11.0'
 
   '@opentelemetry/instrumentation@0.303.0':
     resolution: {integrity: sha512-BTCCgUDsRu9qwlnHUci2sqgfijGenAMbWCH0lbekfHZWj22Gor2ijXy2IJhBf7Bb0M11XCRoGbfOuVAEwVuMHA==}
@@ -5765,8 +5755,6 @@ snapshots:
 
   '@oozcitak/util@10.0.0': {}
 
-  '@opentelemetry/api-config@0.302.0': {}
-
   '@opentelemetry/api-config@0.303.0': {}
 
   '@opentelemetry/api@1.10.0': {}
@@ -5873,23 +5861,14 @@ snapshots:
       '@opentelemetry/sdk-trace': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.43.0
 
-  '@opentelemetry/instrumentation-http@0.302.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)':
+  '@opentelemetry/instrumentation-http@0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/api-config': 0.302.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
+      '@opentelemetry/api-config': 0.303.0
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/instrumentation': 0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
       '@opentelemetry/semantic-conventions': 1.43.0
       forwarded-parse: 2.2.0
-    transitivePeerDependencies:
-      - supports-color
-
-  '@opentelemetry/instrumentation@0.302.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
-      '@opentelemetry/api-config': 0.302.0
-      import-in-the-middle: 3.5.2
-      require-in-the-middle: 8.0.1(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
